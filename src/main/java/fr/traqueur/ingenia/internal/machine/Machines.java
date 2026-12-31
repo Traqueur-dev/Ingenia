@@ -43,6 +43,8 @@ import java.util.logging.Logger;
 /** The machines of the loaded chunks: how they appear, are saved and disappear. */
 public final class Machines {
 
+    private static final int STARTUP = 600;   // the plugins of the custom blocks can load them after the start
+
     private final Map<String, Hook> hooks = new HashMap<>();
     private final Map<NamespacedKey, Blueprint> types = new HashMap<>();
     private final Map<Block, PlacedMachine> placed = new HashMap<>();
@@ -100,7 +102,7 @@ public final class Machines {
         scheduler.tick();
         menus.tick(scheduler.now());
         ghosts.tick(scheduler.now());
-        if (!asleep.isEmpty()) {
+        if (!asleep.isEmpty() && scheduler.now() > STARTUP) {
             reportMissingTypes();
         }
     }
