@@ -15,6 +15,7 @@ import fr.traqueur.ingenia.internal.store.ChunkStore;
 import fr.traqueur.ingenia.internal.store.MachineData;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -110,7 +111,7 @@ public final class Machines {
         hooks.put(hook.name().toLowerCase(Locale.ROOT), hook);
     }
 
-    /** The hook of a name such as {@code nexo:centrifuge}, or null for a block of the game. */
+    /** The hook of a name such as {@code nexo:centrifuge}, or null for a name of the game. */
     public @Nullable CustomBlock customBlock(String name) {
         int colon = name.indexOf(':');
         String prefix = colon < 0 ? NamespacedKey.MINECRAFT : name.substring(0, colon).toLowerCase(Locale.ROOT);
@@ -134,11 +135,54 @@ public final class Machines {
             }
         }
         types.put(type.key(), type);
+        reported.remove(type.key());
         Map.copyOf(asleep).forEach((block, data) -> {
             if (data.type().equals(type.key())) {
                 start(block, data);
             }
         });
+    }
+
+    /** The machines already placed follow the new type, with their items. */
+    public void replace(Blueprint type) {
+        Blueprint old = types.remove(type.key());
+        try {
+            register(type);
+        } catch (IllegalArgumentException e) {
+            types.put(old.key(), old);
+            throw e;
+        }
+        restart(type.key());
+    }
+
+    /** The machines already placed stop, with their items. */
+    public void unregister(NamespacedKey type) {
+        types.remove(type);
+        restart(type);
+    }
+
+    private void restart(NamespacedKey type) {
+        for (PlacedMachine machine : List.copyOf(placed.values())) {
+            if (machine.type().key().equals(type)) {
+                MachineData data = machine.data();
+                stop(machine);
+                placed.remove(machine.block());
+                store.save(machine.block().getChunk(), machine.block(), data);
+                start(machine.block(), data);
+            }
+        }
+    }
+
+    /** The item of a name such as {@code lodestone} or {@code nexo:ruby}. */
+    public ItemStack item(String name) {
+        CustomBlock custom = customBlock(name);
+        Material material = custom == null ? Material.matchMaterial(name) : null;
+        ItemStack item = custom != null ? custom.hook().item(custom.id())
+                : material != null && material.isItem() ? ItemStack.of(material) : null;
+        if (item == null || item.isEmpty()) {
+            throw new IllegalArgumentException("'" + name + "' does not exist");
+        }
+        return item;
     }
 
     public @Nullable NamespacedKey typeOf(ItemStack item) {

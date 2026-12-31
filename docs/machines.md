@@ -30,6 +30,11 @@ public final class NexoHook implements Hook {
     }
 
     @Override
+    public boolean matches(String id, ItemStack item) {
+        return id.equals(NexoItems.idFromItem(item));
+    }
+
+    @Override
     public boolean matches(String id, Block block) {
         CustomBlockMechanic mechanic = CustomBlockRegistry.INSTANCE.getMechanic(block);
         return mechanic != null && mechanic.getItemID().equals(id);

@@ -1,0 +1,24 @@
+# The name of the file is the name of the machine
+item:
+  block: smithing_table
+  name: "<gold>Press"
+  lore: "<gray>Made without any code"
+
+menu:
+  title: "<gold>Press</gold> %time-left% s"
+  layout:
+    - "II#A#OOOO"
+    - "F########"
+  decor: { "#": gray_stained_glass_pane }
+
+fuel: { coal: 1600, charcoal: 1600 }
+
+recipes:
+  - input: { item: coal_block, amount: 8 }
+    ticks: 400
+    results: diamond
+  - input: sugar_cane
+    ticks: 40
+    results:
+      - { item: paper, amount: 2 }
+      - { item: sugar, chance: 0.25 }

@@ -1,6 +1,7 @@
 package fr.traqueur.testplugin;
 
 import fr.traqueur.ingenia.api.Ingenia;
+import fr.traqueur.ingenia.api.MachineLoader;
 import fr.traqueur.ingenia.api.MachineType;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -10,12 +11,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** The incubator of the README, and a faster one in several blocks. */
+/** The incubator of the README, a faster one in several blocks, and the machines of the files. */
 public final class TestPlugin extends JavaPlugin {
 
     private Ingenia ingenia;
     private MachineType incubator;
     private MachineType bigIncubator;
+    private MachineLoader loader;
 
     @Override
     public void onEnable() {
@@ -49,6 +51,9 @@ public final class TestPlugin extends JavaPlugin {
                 .fuel(Material.COAL, 1600)
                 .recipe(Material.EGG, 50, ItemStack.of(Material.CHICKEN_SPAWN_EGG))
                 .register();
+
+        loader = ingenia.createLoader().addFolder("machines");
+        loader.load();
     }
 
     @Override
@@ -60,6 +65,7 @@ public final class TestPlugin extends JavaPlugin {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (sender instanceof Player player) {
             player.give(incubator.item(), bigIncubator.item());
+            loader.load().loaded().forEach(machine -> player.give(machine.item()));   // reads the files again
         }
         return true;
     }

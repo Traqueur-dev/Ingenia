@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -30,6 +31,7 @@ public final class MachineBuilder {
     private final Map<Material, Integer> fuels = new HashMap<>();
     private ItemStack item = ItemStack.empty();
     private @Nullable String itemName;
+    private Consumer<ItemStack> itemChange = item -> {};
     private String title = "";
     private final List<List<String>> layers = new ArrayList<>();
     private final Map<Character, List<String>> parts = new HashMap<>();
@@ -61,7 +63,12 @@ public final class MachineBuilder {
      * @return this builder
      */
     public MachineBuilder item(String name) {
+        return item(name, item -> {});
+    }
+
+    MachineBuilder item(String name, Consumer<ItemStack> change) {
         this.itemName = name;
+        this.itemChange = change;
         return this;
     }
 
@@ -209,15 +216,23 @@ public final class MachineBuilder {
 
     private MachineType add(Processor processor) {
         try {
-            CustomBlock custom = itemName == null ? null : machines.customBlock(itemName);
-            Blueprint blueprint = Blueprint.create(
-                    key, itemName == null ? item : named("item", itemName, custom), custom,
-                    structure(), title, layout, decor, slots, fuels, processor, progressBar, refresh);
+            Blueprint blueprint = build(processor);
             machines.register(blueprint);
             return blueprint;
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Machine " + key + ": " + e.getMessage(), e);
         }
+    }
+
+    Blueprint build(Processor processor) {
+        CustomBlock custom = null;
+        if (itemName != null) {
+            item = named("item", itemName);
+            itemChange.accept(item);
+            custom = machines.customBlock(itemName);
+        }
+        return Blueprint.create(key, item, custom, structure(), title, layout, decor, slots, fuels, processor,
+                progressBar, refresh);
     }
 
     private @Nullable Structure structure() {
@@ -234,8 +249,8 @@ public final class MachineBuilder {
     }
 
     private Structure.Part part(String name) {
+        ItemStack item = named("structure", name);
         CustomBlock custom = machines.customBlock(name);
-        ItemStack item = named("structure", name, custom);
         if (custom != null) {
             return new Structure.Part(custom::matches, item);
         }
@@ -245,14 +260,12 @@ public final class MachineBuilder {
         return new Structure.Part(block -> block.getType() == item.getType(), item);
     }
 
-    private static ItemStack named(String where, String name, @Nullable CustomBlock custom) {
-        Material material = custom == null ? Material.matchMaterial(name) : null;
-        ItemStack item = custom != null ? custom.hook().item(custom.id())
-                : material != null && material.isItem() ? ItemStack.of(material) : null;
-        if (item == null || item.isEmpty()) {
-            throw new IllegalArgumentException(where + ": '" + name + "' does not exist");
+    private ItemStack named(String field, String name) {
+        try {
+            return machines.item(name);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(field + ": " + e.getMessage());
         }
-        return item;
     }
 
     /** A machine that knows its work. */
