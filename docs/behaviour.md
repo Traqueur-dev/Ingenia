@@ -33,6 +33,7 @@ A machine works while its chunk is loaded, and stops with it. The time spent unl
 | Case | Result |
 |---|---|
 | The item is taken or swapped | The work is cancelled, even at the last tick |
+| The item of a [slot chosen by your processor](machines.md#a-slot-for-your-own-items) is put, taken or swapped | The works are cancelled too |
 | The outputs are full | The results already rolled wait inside. They are never rolled again |
 | Your processor fails | This machine stops and keeps its content. One trace in the console, and another try when an item moves |
 
@@ -40,7 +41,7 @@ A machine works while its chunk is loaded, and stops with it. The time spent unl
 
 They work with every machine, at their usual pace, minecarts included, and redstone stops them.
 
-- **In:** the fuel goes to the fuel, the item of a named slot to its slot, the rest to the inputs that accept it. The
+- **In:** the fuel goes to the fuel, the items of a named slot to their slot, the rest to the inputs that accept it. The
   inputs share: each item goes to the least filled one. An item that fits nowhere stays in the hopper, and does not block
   the others.
 - **Out:** a hopper below takes the outputs, and only them.

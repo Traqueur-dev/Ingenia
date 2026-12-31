@@ -108,7 +108,7 @@ public final class MachineBuilder {
 
     /**
      * Draws the menu: {@code I} input, {@code O} output, {@code F} fuel, {@code A} progress arrow, a space for nothing.
-     * The other letters are given by {@link #decor} and {@link #slot}.
+     * The other letters are given by {@link #decor} and {@link #slot(char, String, Material)}.
      *
      * @param rows one to six rows of nine letters
      * @return this builder
@@ -140,6 +140,19 @@ public final class MachineBuilder {
      */
     public MachineBuilder slot(char letter, String name, Material item) {
         this.slots.put(letter, new Blueprint.NamedSlot(name, item));
+        return this;
+    }
+
+    /**
+     * Names a slot for the items that {@link Processor#accepts(String, ItemStack)} lets in, read by {@link Machine#item}.
+     * When its item is put, taken or swapped, the works start again.
+     *
+     * @param letter the letter, once in the layout
+     * @param name   such as {@code parent}
+     * @return this builder
+     */
+    public MachineBuilder slot(char letter, String name) {
+        this.slots.put(letter, new Blueprint.NamedSlot(name, null));
         return this;
     }
 
@@ -211,6 +224,11 @@ public final class MachineBuilder {
     }
 
     Blueprint build(Processor processor) {
+        if (processor instanceof RecipeProcessor || processor instanceof MachineReader.RecipeProcessor) {
+            slots.values().stream().filter(slot -> slot.item() == null).findAny().ifPresent(slot -> {
+                throw new IllegalArgumentException("slot: '" + slot.name() + "' needs an item, or a processor");
+            });
+        }
         if ((processor instanceof RecipeProcessor || processor instanceof MachineReader.RecipeProcessor)
                 && layout.stream().noneMatch(row -> row.contains("I"))) {
             throw new IllegalArgumentException("layout: the recipes need at least one I");

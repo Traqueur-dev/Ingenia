@@ -90,6 +90,9 @@ options: { ticks: 25 }             # given to your code
 | `recipes` | `input`, `ticks` and `results`. An amount for the input, an amount and a `chance` from 0 to 1 for a result |
 | `processor` | The name of your code, instead of `recipes`, with its `options` |
 
+With a `processor`, a slot can have only a `name`: your code then chooses
+[what goes in](machines.md#a-slot-for-your-own-items).
+
 `name:id` works for the item, the parts, the inputs and the results, with a [hook](machines.md#by-its-name-from-your-configuration).
 When the other plugin loads its items after the start of the server, call `load()` when it says so.
 

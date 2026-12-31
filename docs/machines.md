@@ -95,7 +95,8 @@ One to six rows of nine letters:
 | space | Nothing |
 
 Any other letter is a decoration, `.decor('#', Material.GRAY_STAINED_GLASS_PANE)`, or a named slot for one item,
-`.slot('B', "bottle", Material.GLASS_BOTTLE)`.
+`.slot('B', "bottle", Material.GLASS_BOTTLE)`. Without the material, [your processor](#a-slot-for-your-own-items) chooses
+what goes in.
 
 ### The title
 
@@ -159,6 +160,26 @@ public Optional<Job> next(ItemStack chicken, Machine machine) {
 ```
 
 The duration is chosen when the work starts: a chicken added later counts from the next one.
+
+### A slot for your own items
+
+`.slot('P', "parent")` has no material: your processor says what it takes, and reads it. The item stays there, unless a
+work takes it. Here an egg only hatches next to its parent:
+
+```java
+@Override
+public boolean accepts(String slot, ItemStack item) {
+    return isChicken(item);
+}
+
+@Override
+public Optional<Job> next(ItemStack egg, Machine machine) {
+    ItemStack parent = machine.item("parent");   // a copy, or null
+    return parent == null ? Optional.empty() : Optional.of(new Job(1, 200, done -> List.of(childOf(parent))));
+}
+```
+
+When this item is put, taken or swapped, the works start again. Changing its amount does not.
 
 ### A machine without input
 

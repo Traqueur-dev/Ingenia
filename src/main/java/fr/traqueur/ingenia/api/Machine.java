@@ -45,10 +45,19 @@ public interface Machine {
     @Nullable ItemStack input(int input);
 
     /**
+     * Returns the item in a named slot.
+     *
+     * @param slot the name given to the slot
+     * @return a copy, or null when it is empty
+     * @throws IllegalArgumentException when no slot has this name
+     */
+    @Nullable ItemStack item(String slot);
+
+    /**
      * Takes items from a named slot. Only inside {@link Job#results()}: they are
      * really taken once the results are known.
      *
-     * @param slot   the name given to {@link MachineBuilder#slot}
+     * @param slot   the name given to the slot
      * @param amount the number of items
      * @return false, without taking anything, when there are not enough of them
      */
