@@ -5,14 +5,16 @@ import fr.traqueur.ingenia.internal.machine.Machines;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Describes a machine, from {@link Ingenia#machine} to {@link #register}. The calls work in any order. */
+/**
+ * Describes a machine. The options work in any order, then comes its work: {@link #recipe} or {@link #processor}. Only
+ * then can it be registered.
+ */
 public final class MachineBuilder {
 
     private final Machines machines;
@@ -20,8 +22,6 @@ public final class MachineBuilder {
     private final Map<Character, Material> decor = new HashMap<>();
     private final Map<Character, Blueprint.NamedSlot> slots = new HashMap<>();
     private final Map<Material, Integer> fuels = new HashMap<>();
-    private final Map<Material, Job> recipes = new HashMap<>();
-    private @Nullable Processor processor;
     private ItemStack item = ItemStack.empty();
     private String title = "";
     private List<String> layout = List.of();
@@ -107,31 +107,6 @@ public final class MachineBuilder {
     }
 
     /**
-     * Turns one item into others. For your own items or chances, use {@link #processor} instead.
-     *
-     * @param input   the item to put in
-     * @param ticks   the duration
-     * @param results what comes out
-     * @return this builder
-     */
-    public MachineBuilder recipe(Material input, int ticks, ItemStack... results) {
-        List<ItemStack> items = List.of(results);
-        this.recipes.put(input, new Job(1, ticks, machine -> items));
-        return this;
-    }
-
-    /**
-     * Gives your own code, instead of {@link #recipe}.
-     *
-     * @param processor what goes in, and the work it gives
-     * @return this builder
-     */
-    public MachineBuilder processor(Processor processor) {
-        this.processor = processor;
-        return this;
-    }
-
-    /**
      * Gives the images of {@code %progress-bar%}.
      *
      * @param images from empty to full, often characters of a resource pack
@@ -154,18 +129,31 @@ public final class MachineBuilder {
     }
 
     /**
-     * Adds the machine. Those already in the worlds start again.
+     * Turns one item into others. For your own items or chances, use {@link #processor} instead.
      *
-     * @return the type, to get its item
-     * @throws IllegalArgumentException when there is a mistake, with what to fix
+     * @param input   the item to put in
+     * @param ticks   the duration
+     * @param results what comes out
+     * @return the last step, which takes other recipes
      */
-    public MachineType register() {
+    public Recipes recipe(Material input, int ticks, ItemStack... results) {
+        return new Recipes(this).recipe(input, ticks, results);
+    }
+
+    /**
+     * Gives your own code, instead of recipes.
+     *
+     * @param processor what goes in, and the work it gives
+     * @return the last step
+     */
+    public Ready processor(Processor processor) {
+        return () -> add(processor);
+    }
+
+    private MachineType add(Processor processor) {
         try {
-            if (recipes.isEmpty() == (processor == null)) {
-                throw new IllegalArgumentException("either recipes or a processor are needed");
-            }
-            Blueprint blueprint = Blueprint.create(key, item, title, layout, decor, slots, fuels,
-                    processor == null ? new Recipes(Map.copyOf(recipes)) : processor, progressBar, refresh);
+            Blueprint blueprint = Blueprint.create(
+                    key, item, title, layout, decor, slots, fuels, processor, progressBar, refresh);
             machines.register(blueprint);
             return blueprint;
         } catch (IllegalArgumentException e) {
@@ -173,7 +161,49 @@ public final class MachineBuilder {
         }
     }
 
-    private record Recipes(Map<Material, Job> jobs) implements Processor {
+    /** A machine that knows its work. */
+    public interface Ready {
+
+        /**
+         * Adds the machine. Those already in the worlds start again.
+         *
+         * @return the type, to get its item
+         * @throws IllegalArgumentException when there is a mistake, with what to fix
+         */
+        MachineType register();
+    }
+
+    /** A machine made of recipes. */
+    public static final class Recipes implements Ready {
+
+        private final MachineBuilder builder;
+        private final Map<Material, Job> jobs = new HashMap<>();
+
+        private Recipes(MachineBuilder builder) {
+            this.builder = builder;
+        }
+
+        /**
+         * Adds another recipe.
+         *
+         * @param input   the item to put in
+         * @param ticks   the duration
+         * @param results what comes out
+         * @return this step
+         */
+        public Recipes recipe(Material input, int ticks, ItemStack... results) {
+            List<ItemStack> items = List.of(results);
+            this.jobs.put(input, new Job(1, ticks, machine -> items));
+            return this;
+        }
+
+        @Override
+        public MachineType register() {
+            return builder.add(new RecipeProcessor(Map.copyOf(jobs)));
+        }
+    }
+
+    private record RecipeProcessor(Map<Material, Job> jobs) implements Processor {
 
         @Override
         public boolean accepts(ItemStack item) {

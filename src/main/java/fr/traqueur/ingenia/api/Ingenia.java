@@ -32,7 +32,7 @@ public final class Ingenia {
     }
 
     /**
-     * Starts a machine, ended by {@link MachineBuilder#register}.
+     * Starts a machine, ended by {@link MachineBuilder.Ready#register}.
      *
      * @param name its id. It is saved with the machines: do not change it
      * @return the builder

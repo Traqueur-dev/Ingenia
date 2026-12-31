@@ -49,7 +49,8 @@ One item of the input gives the results. Call it again for another recipe.
 
 ## The processor
 
-For your own items and your own chances, `.processor(...)` replaces the recipes:
+For your own items and your own chances, `.processor(...)` replaces the recipes. It is one or the other, and it comes
+last: `.register()` does not exist before.
 
 ```java
 public record CombProcessor(int ticks, double honey) implements Processor {
