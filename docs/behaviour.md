@@ -1,0 +1,44 @@
+# Behaviour
+
+## The block
+
+| What happens | Result |
+|---|---|
+| A player breaks it | The content and the machine drop. In creative, only the content |
+| An explosion | The content and the machine drop |
+| A piston, an enderman, a wither, fire | Refused |
+| It melts, oxidizes or is stripped with an axe | Refused |
+| WorldEdit or `/setblock` replaces it | The machine stops at its next visit, at the latest when it is opened or its chunk loads. The content stays, and drops when a block is placed or broken there |
+| Its type is not registered any more | It stops, with one line in the console. The content is kept, and drops when it is broken |
+
+An action cancelled by another plugin is always respected. But a machine is not a chest for a protection plugin: a
+region can forbid chests and still allow a click on your block. Use `canOpen` to add your own rule.
+
+## The time
+
+A machine works while its chunk is loaded, and stops with it. The time spent unloaded is not caught up.
+
+## The work
+
+| Case | Result |
+|---|---|
+| The item is taken or swapped | The work is cancelled, even at the last tick |
+| The outputs are full | The results already rolled wait inside. They are never rolled again |
+| Your processor fails | This machine stops and keeps its content. One trace in the console, and another try when an item moves |
+
+## The save
+
+Each machine is in its chunk, under the name of your plugin. It is written when something changes, at most once per tick,
+and fully when the chunk unloads or the server stops.
+
+After a crash, a machine comes back like a chest: as it was at the last save of the world. The progress of the current
+work can go back a little.
+
+When the menu changes, each item finds its slot by its role. The item of a removed slot goes to the outputs.
+
+## Limits
+
+- Paper only, from 1.21.4. No Folia.
+- The moving title needs the internal code of the game. On a version that is not supported yet, the title stays still,
+  with a warning, and everything else works. The arrow never needs it.
+- Two plugins that both use Ingenia do not see the machines of each other.

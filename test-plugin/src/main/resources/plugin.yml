@@ -1,0 +1,8 @@
+name: IngeniaTest
+version: "${version}"
+main: fr.traqueur.testplugin.TestPlugin
+api-version: "1.21"
+commands:
+  incubator:
+    description: Gives an incubator
+    permission: ingenia.test
