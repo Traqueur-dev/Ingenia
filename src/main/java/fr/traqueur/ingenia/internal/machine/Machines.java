@@ -311,9 +311,7 @@ public final class Machines {
         PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, structures, this::completed);
         placed.put(block, machine);
         save(machine);   // from now on, the chunk knows it
-        if (blueprint.structure() != null) {
-            machine.wake();   // the walls can already be there
-        }
+        machine.wake();   // its walls can already be there, and it can work without input
     }
 
     public @Nullable PlacedMachine at(Block block) {
