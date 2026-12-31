@@ -96,4 +96,6 @@ When the other plugin loads its items after the start of the server, call `load(
 An input such as `paper` accepts any paper, renamed or not. When several recipes accept an item, the first one with
 enough items is used: write the one for ten before the one for one.
 
+With `amount: 0`, the input is not consumed: the machine gives the results again and again, until its outputs are full.
+
 A field that does not exist is a mistake, so that a typing error is never ignored.

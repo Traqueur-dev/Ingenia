@@ -149,6 +149,17 @@ public record CombProcessor(int ticks, double honey) implements Processor {
 - `next` gives the work of an input: the items consumed, the duration and the results. It can give nothing.
 - The code of the results runs **once, at the end**. If it fails, nothing is consumed, not even the bottle.
 
+A job that consumes 0 items leaves the input where it is, and starts again until the outputs are full. Here a chicken
+lays without end, and faster when there are several:
+
+```java
+public Optional<Job> next(ItemStack chicken, Machine machine) {
+    return Optional.of(new Job(0, 6000 / chicken.getAmount(), done -> List.of(dropOf(chicken))));
+}
+```
+
+The duration is chosen when the work starts: a chicken added later counts from the next one.
+
 ## The fuel
 
 `.fuel(Material.COAL, 1600)` gives how long an item lasts. Call it again for another fuel. Without any, the machine works
