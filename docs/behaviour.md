@@ -9,7 +9,7 @@
 | A piston, an enderman, a wither, fire | Refused |
 | It melts, oxidizes or is stripped with an axe | Refused |
 | WorldEdit or `/setblock` replaces it | The machine stops at its next visit, at the latest when it is opened or its chunk loads. The content stays, and drops when a block is placed or broken there |
-| Its type is not registered | It stops, with one line in the console. The content is kept: it starts again once the type is registered, and drops when it is broken |
+| Its type is not registered | It stops, with one line in the console, 30 seconds after the start at the earliest. The content is kept: it starts again once the type is registered, and drops when it is broken |
 
 ### The walls of a structure
 
