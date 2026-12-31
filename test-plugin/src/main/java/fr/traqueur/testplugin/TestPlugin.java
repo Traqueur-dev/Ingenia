@@ -40,10 +40,11 @@ public final class TestPlugin extends JavaPlugin {
         bigItem.editMeta(meta -> meta.itemName(Component.text("Big incubator")));
         bigIncubator = ingenia.machine("big-incubator")
                 .item(bigItem)
-                .layer("CCC", "CCC", "CCC")
-                .layer("CCC", "C C", "C@C")
-                .layer("CCC", "CCC", "CCC")
-                .part('C', Material.IRON_BLOCK, Material.GOLD_BLOCK)
+                .structure(structure -> structure
+                        .layer("CCC", "CCC", "CCC")
+                        .layer("CCC", "C C", "C@C")
+                        .layer("CCC", "CCC", "CCC")
+                        .part('C', Material.IRON_BLOCK, Material.GOLD_BLOCK))
                 .title("<gold>Big incubator</gold> %progress% %")
                 .layout("IIIIIIAF#",
                         "OOOOOOOOO")

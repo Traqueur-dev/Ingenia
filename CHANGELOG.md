@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Machines in YAML files, with `createLoader()` and `registerProcessor(...)`.
-- Machines of several blocks, with `.layer(...)` and `.part(...)`.
+- Machines of several blocks, with `.structure(...)`.
 - Machines on the blocks of other plugins, with a `Hook`, and `.item("lodestone")` by name.
 - Hoppers fill the machines and take their results.
 

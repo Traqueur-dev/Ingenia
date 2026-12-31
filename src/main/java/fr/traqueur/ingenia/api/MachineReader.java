@@ -93,17 +93,23 @@ final class MachineReader {
     }
 
     private void structure(Fields structure, MachineBuilder builder) {
+        List<List<String>> layers = new ArrayList<>();
         for (Object layer : structure.list("layers")) {
             if (!(layer instanceof List<?> rows)) {
                 throw structure.wrong("layers", "each layer must be a list of rows");
             }
-            builder.layer(rows.stream().map(String::valueOf).toArray(String[]::new));
+            layers.add(rows.stream().map(String::valueOf).toList());
         }
         Fields parts = structure.part("parts");
+        Map<Character, List<String>> blocks = new HashMap<>();
         for (String letter : parts.names()) {
-            builder.part(parts.letter(letter), parts.texts(letter).toArray(String[]::new));
+            blocks.put(parts.letter(letter), parts.texts(letter));
         }
         structure.end();
+        if (layers.isEmpty() && !blocks.isEmpty()) {
+            throw structure.wrong("layers", "is missing");
+        }
+        builder.structure(layers, blocks);
     }
 
     private void menu(Fields menu, MachineBuilder builder) {

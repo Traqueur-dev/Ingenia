@@ -11,12 +11,13 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
+import java.util.function.Function;
 
 /**
  * Describes a machine. The options work in any order, then comes its work: {@link #recipe} or {@link #processor}. Only
@@ -73,38 +74,23 @@ public final class MachineBuilder {
     }
 
     /**
-     * Adds a layer of blocks around the machine, which then only works once they are all there. Call it from bottom to
-     * top. The {@code @} is the machine itself, a space accepts anything, and the last row is the front. The structure
-     * can be built in the four directions.
+     * Adds blocks around the machine, which then only works once they are all there. The structure can be built in the
+     * four directions.
      *
-     * @param rows the letters, given by {@link #part}
+     * @param drawing draws at least one layer, then gives at least one letter
      * @return this builder
      */
-    public MachineBuilder layer(String... rows) {
-        this.layers.add(List.of(rows));
+    public MachineBuilder structure(Function<StructureBuilder, StructureBuilder.Complete> drawing) {
+        this.layers.clear();
+        this.parts.clear();
+        drawing.apply(new Drawing(layers, parts));
         return this;
     }
 
-    /**
-     * Gives the blocks that fit a letter of the structure.
-     *
-     * @param letter the letter
-     * @param blocks one block, or several to choose from
-     * @return this builder
-     */
-    public MachineBuilder part(char letter, Material... blocks) {
-        return part(letter, Stream.of(blocks).map(block -> block.getKey().toString()).toArray(String[]::new));
-    }
-
-    /**
-     * Gives the blocks that fit a letter of the structure, by their names.
-     *
-     * @param letter the letter
-     * @param blocks one block, or several to choose from, such as {@code nexo:casing}
-     * @return this builder
-     */
-    public MachineBuilder part(char letter, String... blocks) {
-        this.parts.put(letter, List.of(blocks));
+    /** The same from a file, where anything can be missing. */
+    MachineBuilder structure(List<List<String>> layers, Map<Character, List<String>> parts) {
+        this.layers.addAll(layers);
+        this.parts.putAll(parts);
         return this;
     }
 
@@ -265,6 +251,33 @@ public final class MachineBuilder {
             return machines.item(name);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(field + ": " + e.getMessage());
+        }
+    }
+
+    private record Drawing(List<List<String>> layers, Map<Character, List<String>> parts)
+            implements StructureBuilder.Layers, StructureBuilder.Complete {
+
+        @Override
+        public StructureBuilder.Layers layer(String... rows) {
+            layers.add(List.of(rows));
+            return this;
+        }
+
+        @Override
+        public StructureBuilder.Complete part(char letter, Material block, Material... others) {
+            return part(letter, name(block), Arrays.stream(others).map(Drawing::name).toArray(String[]::new));
+        }
+
+        @Override
+        public StructureBuilder.Complete part(char letter, String block, String... others) {
+            List<String> blocks = new ArrayList<>(List.of(block));
+            blocks.addAll(List.of(others));
+            parts.put(letter, blocks);
+            return this;
+        }
+
+        private static String name(Material block) {
+            return block.getKey().toString();
         }
     }
 
