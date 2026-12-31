@@ -2,10 +2,12 @@ package fr.traqueur.ingenia.api;
 
 import fr.traqueur.ingenia.internal.machine.Machines;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -71,6 +73,16 @@ public final class Ingenia {
      */
     public MachineBuilder machine(String name) {
         return new MachineBuilder(machines, new NamespacedKey(plugin, name));
+    }
+
+    /**
+     * Returns the machine of a block. The walls of a structure have none.
+     *
+     * @param block the block
+     * @return the machine, or null when there is none, or when it is not loaded. Ask again rather than keep it
+     */
+    public @Nullable Machine at(Block block) {
+        return machines.at(block);
     }
 
     /**

@@ -221,7 +221,7 @@ final class MachineReader {
         return material;
     }
 
-    private record RecipeProcessor(List<Recipe> recipes) implements Processor {
+    record RecipeProcessor(List<Recipe> recipes) implements Processor {
 
         @Override
         public boolean accepts(ItemStack item) {

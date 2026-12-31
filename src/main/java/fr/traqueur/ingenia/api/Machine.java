@@ -53,4 +53,12 @@ public interface Machine {
      * @return false, without taking anything, when there are not enough of them
      */
     boolean take(String slot, int amount);
+
+    /**
+     * Takes items from the outputs, like a hopper. Possible at any time, and never undone.
+     *
+     * @param amount the most items to take, at least 1
+     * @return items of a single kind, or an empty item when there is nothing to take
+     */
+    ItemStack takeOutput(int amount);
 }

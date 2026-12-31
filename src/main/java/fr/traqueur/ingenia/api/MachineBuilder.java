@@ -211,6 +211,10 @@ public final class MachineBuilder {
     }
 
     Blueprint build(Processor processor) {
+        if ((processor instanceof RecipeProcessor || processor instanceof MachineReader.RecipeProcessor)
+                && layout.stream().noneMatch(row -> row.contains("I"))) {
+            throw new IllegalArgumentException("layout: the recipes need at least one I");
+        }
         CustomBlock custom = null;
         if (itemName != null) {
             item = named("item", itemName);
