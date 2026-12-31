@@ -3,10 +3,11 @@ package fr.traqueur.ingenia.internal.machine;
 import fr.traqueur.ingenia.internal.structure.Pos;
 import fr.traqueur.ingenia.internal.structure.Structure;
 import org.bukkit.Chunk;
-import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -15,13 +16,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/** Which machine holds which wall. A wall belongs to one machine: the first one that is complete keeps it. */
+/** Which machines hold which wall. Neighbours can share a wall. */
 public final class Structures {
 
     /** Not complete yet, or no longer. */
     public static final int NONE = -1;
 
-    private final Map<Block, PlacedMachine> owners = new HashMap<>();
+    private final Map<Block, List<PlacedMachine>> owners = new HashMap<>();
     private final Map<PlacedMachine, Set<Block>> walls = new HashMap<>();
     private final Set<PlacedMachine> incomplete = new HashSet<>();
     private final Predicate<Block> isController;
@@ -31,9 +32,21 @@ public final class Structures {
         this.isController = isController;
     }
 
-    /** The machine whose complete structure holds this wall. */
+    /** The complete machine that this wall leads to: the nearest one, and always the same when two are as near. */
     public @Nullable PlacedMachine owner(Block wall) {
-        return owners.get(wall);
+        return owners.getOrDefault(wall, List.of()).stream()
+                .min(Comparator.<PlacedMachine>comparingInt(machine -> distance(machine.block(), wall))
+                        .thenComparingInt(machine -> machine.block().getX())
+                        .thenComparingInt(machine -> machine.block().getY())
+                        .thenComparingInt(machine -> machine.block().getZ()))
+                .orElse(null);
+    }
+
+    private static int distance(Block a, Block b) {
+        int x = a.getX() - b.getX();
+        int y = a.getY() - b.getY();
+        int z = a.getZ() - b.getZ();
+        return x * x + y * y + z * z;
     }
 
     /** Looks at the world again. True when the machine can work. */
@@ -51,7 +64,7 @@ public final class Structures {
             if (!blocks.equals(walls.get(machine))) {
                 free(machine);
                 walls.put(machine, blocks);
-                blocks.forEach(block -> owners.put(block, machine));
+                blocks.forEach(block -> owners.computeIfAbsent(block, wall -> new ArrayList<>()).add(machine));
             }
             incomplete.remove(machine);
         }
@@ -81,8 +94,7 @@ public final class Structures {
     }
 
     private boolean isRight(PlacedMachine machine, Structure structure, int direction, Block block, char letter) {
-        PlacedMachine owner = owners.get(block);
-        if (owner != null && owner != machine || isController.test(block)) {
+        if (isController.test(block)) {
             return false;
         }
         if (!block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)) {
@@ -101,7 +113,7 @@ public final class Structures {
         return machine.block().getRelative(pos.x(), pos.y(), pos.z());
     }
 
-    /** What to build, in the direction that needs the least work. Empty when only the walls of a neighbour fit. */
+    /** What to build, in the direction that needs the least work. */
     Map<Block, Character> missing(PlacedMachine machine) {
         Structure structure = machine.blueprint().structure();
         Map<Block, Character> best = Map.of();
@@ -118,11 +130,16 @@ public final class Structures {
 
     /** A block has changed: its machine looks again at the next tick, and so do those that wait for a block near it. */
     public void changed(Block block) {
-        PlacedMachine owner = owners.get(block);
-        if (owner != null) {
-            owner.wake();
+        owners.getOrDefault(block, List.of()).forEach(PlacedMachine::wake);
+        for (PlacedMachine machine : List.copyOf(incomplete)) {
+            int radius = machine.blueprint().structure().pattern().radius();
+            Block from = machine.block();
+            if (from.getWorld().equals(block.getWorld()) && Math.abs(from.getX() - block.getX()) <= radius
+                    && Math.abs(from.getY() - block.getY()) <= radius
+                    && Math.abs(from.getZ() - block.getZ()) <= radius) {
+                machine.wake();
+            }
         }
-        wakeNear(block, 0);
     }
 
     /** The walls of a chunk can be seen again. */
@@ -143,25 +160,14 @@ public final class Structures {
         }
     }
 
-    private void wakeNear(Block block, int distance) {
-        for (PlacedMachine machine : List.copyOf(incomplete)) {
-            int radius = machine.blueprint().structure().pattern().radius() + distance;
-            Location from = machine.location();
-            if (from.getWorld().equals(block.getWorld()) && Math.abs(from.getBlockX() - block.getX()) <= radius
-                    && Math.abs(from.getBlockY() - block.getY()) <= radius
-                    && Math.abs(from.getBlockZ() - block.getZ()) <= radius) {
-                machine.wake();
-            }
-        }
-    }
-
-    /** Its walls can be used by a neighbour. */
     private void free(PlacedMachine machine) {
-        Set<Block> freed = walls.remove(machine);
-        if (freed != null) {
-            freed.forEach(owners::remove);
-            wakeNear(machine.block(), machine.blueprint().structure().pattern().radius());
+        for (Block wall : walls.getOrDefault(machine, Set.of())) {
+            owners.computeIfPresent(wall, (block, machines) -> {
+                machines.remove(machine);
+                return machines.isEmpty() ? null : machines;
+            });
         }
+        walls.remove(machine);
     }
 
     void remove(PlacedMachine machine) {

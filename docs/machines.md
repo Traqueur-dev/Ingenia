@@ -80,7 +80,7 @@ ingenia.machine("centrifuge")
 - The layers come first, then at least one part: anything else does not compile.
 - Until it is complete, the machine does not work. A click on it shows the missing blocks for five seconds, to this player
   only.
-- Once it is complete, every wall opens the menu and accepts hoppers.
+- Once it is complete, every wall opens the menu and accepts hoppers. Two machines side by side can share a wall.
 
 ## The menu
 

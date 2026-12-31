@@ -19,7 +19,7 @@
 | A piston | Refused while the structure is complete |
 | WorldEdit or `/setblock` replaces a wall | Seen at the next click, or in 5 seconds if the machine works |
 | The chunk of a wall is not loaded | The wall is trusted: nobody can have changed it |
-| Two machines need the same wall | The first one that is complete keeps it. The other one waits |
+| Two machines share a wall | Both work, and both pause when it is broken. A click or a hopper on it reaches the nearest machine, always the same one when they are as near |
 
 An action cancelled by another plugin is always respected. But a machine is not a chest for a protection plugin: a
 region can forbid chests and still allow a click on your block. Use `canOpen` to add your own rule.
@@ -63,4 +63,4 @@ When the menu changes, each item finds its slot by its role. The item of a remov
 - Paper only, from 1.21.4. No Folia.
 - The moving title needs the internal code of the game. On a version that is not supported yet, the title stays still,
   with a warning, and everything else works. The arrow never needs it.
-- Two plugins that both use Ingenia do not see the machines of each other: a wall can serve both.
+- Two plugins that both use Ingenia do not see the machines of each other: a wall can serve both, and each one answers a click on it.
