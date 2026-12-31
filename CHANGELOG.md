@@ -7,6 +7,7 @@
 - Machines on the blocks of other plugins, with a `Hook`, and `.item("lodestone")` by name.
 - Hoppers fill the machines and take their results.
 - A work can leave its input in the machine, with `new Job(0, ...)` or `amount: 0`.
+- A machine can have no input. `Ingenia.at(block)` and `Machine.takeOutput(amount)` let it empty other machines.
 
 ## 0.1.0
 

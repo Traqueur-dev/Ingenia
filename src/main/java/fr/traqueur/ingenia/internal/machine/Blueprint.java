@@ -42,7 +42,7 @@ public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock
         Map<Character, String> names = new HashMap<>();
         slots.forEach((letter, slot) -> names.put(letter, slot.name()));
         Layout layout = Layout.parse(rows, decor.keySet(), names);
-        Placeholders.check(title, layout.positions(Layout.Kind.INPUT).size(), progressBar);
+        Placeholders.check(title, layout.works(), progressBar);
 
         decor.values().forEach(material -> check(material.isItem() && !material.isAir(), "decor: " + material + " is not an item"));
         check(refresh >= 1, "refresh: at least 1 tick is needed");
