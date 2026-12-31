@@ -26,7 +26,8 @@ public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock
                         Map<Character, NamedSlot> slots, Map<Material, Integer> fuels, Processor processor,
                         List<String> progressBar, int refresh) implements MachineType {
 
-    public record NamedSlot(String name, Material item) {}
+    /** Without an item, the processor chooses what goes in. */
+    public record NamedSlot(String name, @Nullable Material item) {}
 
     /**
      * @param custom    the block, when it is not the one of the item
@@ -104,13 +105,21 @@ public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock
         return custom == null ? block.getType() == item.getType() : custom.matches(block);
     }
 
+    /** The names of the slots that the processor fills. */
+    public List<String> freeSlots() {
+        return slots.values().stream().filter(slot -> slot.item() == null).map(NamedSlot::name).toList();
+    }
+
     /** Can this item be put in this slot of the menu? */
     public boolean accepts(int position, ItemStack item) {
         Layout.Slot slot = layout.slots().get(position);
         return switch (slot.kind()) {
             case INPUT -> processor.accepts(item);
             case FUEL -> fuels.containsKey(item.getType());
-            case NAMED -> slots.get(slot.letter()).item() == item.getType();
+            case NAMED -> {
+                Material only = slots.get(slot.letter()).item();
+                yield only == null ? processor.accepts(slot.name(), item) : only == item.getType();
+            }
             default -> false;
         };
     }

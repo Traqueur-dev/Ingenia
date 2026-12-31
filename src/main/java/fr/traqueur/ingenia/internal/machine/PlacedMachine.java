@@ -49,6 +49,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     private final Running[] running;
     private final ItemStack[] sources;   // the item each progress comes from
     private final int[] elapsed;
+    private Map<String, ItemStack> chosen = Map.of();   // what the works were started with, in the free slots
     private final List<ItemStack> pending = new ArrayList<>();   // results that do not fit yet
     private final List<ItemStack> completed = new ArrayList<>();   // results not told to the host yet
     private int direction = Structures.NONE;
@@ -98,9 +99,11 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         // Nothing has changed between two visits: all this time was worked
         int worked = worked(now);
         last = now;
+        boolean changed = !chosen.equals(chosen());
         for (int input = 0; input < running.length; input++) {
-            advance(input, worked);
+            advance(input, worked, changed);
         }
+        chosen = chosen();
         if (!structures.check(this)) {
             return sleep(MachineState.INCOMPLETE);   // the progress stays
         }
@@ -123,16 +126,31 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         return state == MachineState.RUNNING ? (int) (now - last) : 0;
     }
 
-    private void advance(int input, int worked) {
+    /** The free slots, without the amounts: adding a few more items changes nothing. */
+    private Map<String, ItemStack> chosen() {
+        Map<String, ItemStack> items = new HashMap<>();
+        for (String slot : blueprint.freeSlots()) {
+            ItemStack item = present(slot);
+            if (item != null) {
+                items.put(slot, item.asOne());
+            }
+        }
+        return items;
+    }
+
+    private void advance(int input, int worked, boolean changed) {
         Running current = running[input];
         if (current == null) {
+            if (changed) {
+                reset(input);   // a progress restored for other items
+            }
             return;
         }
         if (!blueprint.fuels().isEmpty()) {
             fuel -= worked;   // each busy input burns its share
         }
         ItemStack item = inventory.getItem(inputs.get(input));
-        if (item == null || !item.isSimilar(current.input()) || item.getAmount() < current.job().consumed()) {
+        if (changed || item == null || !item.isSimilar(current.input()) || item.getAmount() < current.job().consumed()) {
             reset(input);   // the item was taken or swapped
         } else if ((elapsed[input] += worked) >= current.job().ticks()) {
             finish(input, current.job());
@@ -152,7 +170,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         } finally {
             reserved = null;
         }
-        taken.forEach((slot, amount) -> item(slot).subtract(amount));
+        taken.forEach((slot, amount) -> present(slot).subtract(amount));
         inventory.getItem(inputs.get(input)).subtract(job.consumed());
         reset(input);
         pending.addAll(results);
@@ -161,14 +179,25 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     }
 
     @Override
+    public @Nullable ItemStack item(String slot) {
+        checkSlot(slot);
+        ItemStack item = present(slot);
+        return item == null ? null : item.clone();
+    }
+
+    private void checkSlot(String slot) {
+        if (!positions.containsKey(slot)) {
+            throw new IllegalArgumentException("no slot named '" + slot + "'");
+        }
+    }
+
+    @Override
     public boolean take(String slot, int amount) {
         if (reserved == null) {
             throw new IllegalStateException("take can only be called while the results of a job are computed");
         }
-        if (!positions.containsKey(slot)) {
-            throw new IllegalArgumentException("no slot named '" + slot + "'");
-        }
-        ItemStack item = item(slot);
+        checkSlot(slot);
+        ItemStack item = present(slot);
         int already = reserved.getOrDefault(slot, 0);
         if (amount < 1 || item == null || item.getAmount() - already < amount) {
             return false;
@@ -216,7 +245,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     /** One unit of fuel per busy input and per tick. */
     private boolean refuel(int active) {
         while (fuel < active) {
-            ItemStack item = item("fuel");
+            ItemStack item = present("fuel");
             Integer ticks = item == null ? null : blueprint.fuels().get(item.getType());
             if (ticks == null) {
                 return false;
@@ -347,7 +376,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         return rest;
     }
 
-    private @Nullable ItemStack item(String slot) {
+    private @Nullable ItemStack present(String slot) {
         Integer position = positions.get(slot);
         return position == null ? null : inventory.getItem(position);
     }
@@ -411,6 +440,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
             }
         });
         data.pending().values().forEach(stored -> pending.add(stored.read()));
+        chosen = chosen();
     }
 
     // ---- What others read

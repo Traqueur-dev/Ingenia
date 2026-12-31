@@ -122,7 +122,10 @@ final class MachineReader {
         Fields slots = menu.part("slots");
         for (String letter : slots.names()) {
             Fields slot = slots.part(letter);
-            builder.slot(slots.letter(letter), slot.needed("name"), material(slot, "item", slot.needed("item")));
+            String name = slot.needed("name");
+            slot.text("item").ifPresentOrElse(
+                    item -> builder.slot(slots.letter(letter), name, material(slot, "item", item)),
+                    () -> builder.slot(slots.letter(letter), name));
             slot.end();
         }
         builder.progressBar(menu.texts("progress-bar").toArray(String[]::new));
@@ -221,7 +224,7 @@ final class MachineReader {
         return material;
     }
 
-    private record RecipeProcessor(List<Recipe> recipes) implements Processor {
+    record RecipeProcessor(List<Recipe> recipes) implements Processor {
 
         @Override
         public boolean accepts(ItemStack item) {
