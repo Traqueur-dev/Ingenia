@@ -30,12 +30,16 @@ import java.util.function.BiConsumer;
 /** A machine in a loaded chunk. Its menu is its inventory: there is only one, shared by its viewers. */
 public final class PlacedMachine implements Machine, InventoryHolder {
 
+    /** Between two looks at a structure, for the changes that have no event. */
+    private static final int STRUCTURE_CHECK = 100;
+
     /** A work, and the item it was started for. */
     private record Running(Job job, ItemStack input) {}
 
     private final Blueprint blueprint;
     private final Block block;
     private final Scheduler scheduler;
+    private final Structures structures;
     private final BiConsumer<Machine, List<ItemStack>> onComplete;
     private final Inventory inventory;
     private final Map<String, Integer> positions = new LinkedHashMap<>();
@@ -47,6 +51,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     private final int[] elapsed;
     private final List<ItemStack> pending = new ArrayList<>();   // results that do not fit yet
     private final List<ItemStack> completed = new ArrayList<>();   // results not told to the host yet
+    private int direction = Structures.NONE;
     private int fuel;
     private long last;
     private MachineState state = MachineState.IDLE;
@@ -59,11 +64,12 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     private final SlotCache sourceCache = new SlotCache();
     private final SlotCache pendingCache = new SlotCache();
 
-    public PlacedMachine(Blueprint blueprint, Block block, Scheduler scheduler,
+    public PlacedMachine(Blueprint blueprint, Block block, Scheduler scheduler, Structures structures,
                          BiConsumer<Machine, List<ItemStack>> onComplete) {
         this.blueprint = blueprint;
         this.block = block;
         this.scheduler = scheduler;
+        this.structures = structures;
         this.onComplete = onComplete;
         this.inputs = blueprint.layout().positions(Layout.Kind.INPUT);
         this.outputs = blueprint.layout().positions(Layout.Kind.OUTPUT);
@@ -94,6 +100,9 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         last = now;
         for (int input = 0; input < running.length; input++) {
             advance(input, worked);
+        }
+        if (!structures.check(this)) {
+            return sleep(MachineState.INCOMPLETE);   // the progress stays
         }
         if (!storePending()) {
             return sleep(MachineState.FULL);
@@ -246,7 +255,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
 
     private long work(long next) {
         state = MachineState.RUNNING;
-        return next;
+        return blueprint.structure() == null ? next : Math.min(next, last + STRUCTURE_CHECK);
     }
 
     void notifyCompleted() {
@@ -377,11 +386,12 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         for (int index = 0; index < pending.size(); index++) {
             waiting.put(String.valueOf(index), pending.get(index));
         }
-        return new MachineData(type().key(), fuelLeft(), progress,
+        return new MachineData(type().key(), direction, fuelLeft(), progress,
                 sourceCache.update(started), slotCache.update(items()), pendingCache.update(waiting));
     }
 
     public void restore(MachineData data) {
+        direction = data.direction();
         fuel = data.fuel();
         for (int input = 0; input < sources.length && input < data.progress().size(); input++) {
             StoredItem stored = data.sources().get("input." + input);
@@ -442,6 +452,14 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     public @Nullable ItemStack input(int input) {
         ItemStack item = inventory.getItem(inputs.get(input));
         return item == null ? null : item.clone();
+    }
+
+    int direction() {
+        return direction;
+    }
+
+    void setDirection(int direction) {
+        this.direction = direction;
     }
 
     public void wake() {

@@ -29,7 +29,7 @@ public final class HopperListener implements Listener {
     /** A hopper looks for a container: a machine is one. */
     @EventHandler
     public void onSearch(HopperInventorySearchEvent event) {
-        PlacedMachine machine = machines.at(event.getSearchBlock());
+        PlacedMachine machine = machines.owner(event.getSearchBlock());
         if (machine != null && machines.acceptsHoppers(event.getSearchBlock().getWorld())) {
             event.setInventory(machine.getInventory());
         }

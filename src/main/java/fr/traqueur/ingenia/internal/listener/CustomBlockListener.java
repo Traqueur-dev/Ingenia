@@ -32,7 +32,8 @@ public final class CustomBlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getClickedBlock() != null && customBlock(event.getClickedBlock()) != null) {
+        PlacedMachine machine = event.getClickedBlock() == null ? null : machines.owner(event.getClickedBlock());
+        if (machine != null && (machine.blueprint().custom() != null || machine.blueprint().structure() != null)) {
             blocks.onInteract(event);
         }
     }

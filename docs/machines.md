@@ -51,6 +51,30 @@ ingenia.registerHook(new NexoHook());
 - The own item of the plugin gives a machine too, and only one type of machine can use the same custom block.
 - Blocks only: furniture is made of entities, and is not supported.
 
+## A machine of several blocks
+
+```java
+ingenia.machine("centrifuge")
+        .item("lodestone")
+        .layer("CCC",
+               "CCC",
+               "CCC")                                        // the bottom
+        .layer("CCC",
+               "C C",
+               "C@C")                                        // the last row is the front
+        .layer("CCC",
+               "CCC",
+               "CCC")
+        .part('C', Material.IRON_BLOCK, Material.GOLD_BLOCK) // one or the other
+```
+
+- `@` is the machine: the block of `.item(...)`, which holds the content and the save. A space accepts anything.
+- `.part('C', "nexo:casing")` takes names too, with the same [hooks](#by-its-name-from-your-configuration).
+- It can be built in the four directions, up to 16 blocks around the `@`.
+- Until it is complete, the machine does not work. A click on it shows the missing blocks for five seconds, to this player
+  only.
+- Once it is complete, every wall opens the menu and accepts hoppers.
+
 ## The menu
 
 One to six rows of nine letters:

@@ -11,6 +11,16 @@
 | WorldEdit or `/setblock` replaces it | The machine stops at its next visit, at the latest when it is opened or its chunk loads. The content stays, and drops when a block is placed or broken there |
 | Its type is not registered | It stops, with one line in the console. The content is kept: it starts again once the type is registered, and drops when it is broken |
 
+### The walls of a structure
+
+| What happens | Result |
+|---|---|
+| A wall is broken, blown up, burnt, taken by an enderman | The machine pauses with its content and its progress, and goes on once it is built again |
+| A piston | Refused while the structure is complete |
+| WorldEdit or `/setblock` replaces a wall | Seen at the next click, or in 5 seconds if the machine works |
+| The chunk of a wall is not loaded | The wall is trusted: nobody can have changed it |
+| Two machines need the same wall | The first one that is complete keeps it. The other one waits |
+
 An action cancelled by another plugin is always respected. But a machine is not a chest for a protection plugin: a
 region can forbid chests and still allow a click on your block. Use `canOpen` to add your own rule.
 
@@ -53,4 +63,4 @@ When the menu changes, each item finds its slot by its role. The item of a remov
 - Paper only, from 1.21.4. No Folia.
 - The moving title needs the internal code of the game. On a version that is not supported yet, the title stays still,
   with a warning, and everything else works. The arrow never needs it.
-- Two plugins that both use Ingenia do not see the machines of each other.
+- Two plugins that both use Ingenia do not see the machines of each other: a wall can serve both.

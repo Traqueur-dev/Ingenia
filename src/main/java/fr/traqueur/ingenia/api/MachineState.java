@@ -10,6 +10,8 @@ public enum MachineState {
     NO_FUEL,
     /** The results do not fit in the outputs, they wait inside the machine. */
     FULL,
+    /** The structure is not complete, the progress is kept. */
+    INCOMPLETE,
     /** The {@link Processor} failed. The machine keeps its content and tries again when an item moves. */
     ERROR
 }

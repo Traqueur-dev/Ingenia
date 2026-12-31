@@ -11,8 +11,10 @@ import java.util.Map;
  * <p>A slot is named after its role ("input.0", "output.3", "bottle"), so the menu can change. {@code sources} keeps the
  * item each progress comes from.
  *
+ * <p>{@code direction} is the one of its structure, or -1 while it is not complete.
+ *
  * <p>The bytes come from {@link SlotCache}, which gives the same array as long as the item is the same: two equal data
  * mean that there is nothing to write.
  */
-public record MachineData(NamespacedKey type, int fuel, List<Integer> progress, Map<String, StoredItem> sources,
+public record MachineData(NamespacedKey type, int direction, int fuel, List<Integer> progress, Map<String, StoredItem> sources,
                           Map<String, StoredItem> slots, Map<String, StoredItem> pending) {}

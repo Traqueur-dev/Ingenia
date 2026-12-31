@@ -3,15 +3,19 @@ package fr.traqueur.ingenia.api;
 import fr.traqueur.ingenia.internal.machine.Blueprint;
 import fr.traqueur.ingenia.internal.machine.CustomBlock;
 import fr.traqueur.ingenia.internal.machine.Machines;
+import fr.traqueur.ingenia.internal.structure.Pattern;
+import fr.traqueur.ingenia.internal.structure.Structure;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Describes a machine. The options work in any order, then comes its work: {@link #recipe} or {@link #processor}. Only
@@ -27,6 +31,8 @@ public final class MachineBuilder {
     private ItemStack item = ItemStack.empty();
     private @Nullable String itemName;
     private String title = "";
+    private final List<List<String>> layers = new ArrayList<>();
+    private final Map<Character, List<String>> parts = new HashMap<>();
     private List<String> layout = List.of();
     private List<String> progressBar = List.of();
     private int refresh = 4;
@@ -56,6 +62,42 @@ public final class MachineBuilder {
      */
     public MachineBuilder item(String name) {
         this.itemName = name;
+        return this;
+    }
+
+    /**
+     * Adds a layer of blocks around the machine, which then only works once they are all there. Call it from bottom to
+     * top. The {@code @} is the machine itself, a space accepts anything, and the last row is the front. The structure
+     * can be built in the four directions.
+     *
+     * @param rows the letters, given by {@link #part}
+     * @return this builder
+     */
+    public MachineBuilder layer(String... rows) {
+        this.layers.add(List.of(rows));
+        return this;
+    }
+
+    /**
+     * Gives the blocks that fit a letter of the structure.
+     *
+     * @param letter the letter
+     * @param blocks one block, or several to choose from
+     * @return this builder
+     */
+    public MachineBuilder part(char letter, Material... blocks) {
+        return part(letter, Stream.of(blocks).map(block -> block.getKey().toString()).toArray(String[]::new));
+    }
+
+    /**
+     * Gives the blocks that fit a letter of the structure, by their names.
+     *
+     * @param letter the letter
+     * @param blocks one block, or several to choose from, such as {@code nexo:casing}
+     * @return this builder
+     */
+    public MachineBuilder part(char letter, String... blocks) {
+        this.parts.put(letter, List.of(blocks));
         return this;
     }
 
@@ -169,7 +211,8 @@ public final class MachineBuilder {
         try {
             CustomBlock custom = itemName == null ? null : machines.customBlock(itemName);
             Blueprint blueprint = Blueprint.create(
-                    key, itemName == null ? item : named(itemName, custom), custom, title, layout, decor, slots, fuels, processor, progressBar, refresh);
+                    key, itemName == null ? item : named("item", itemName, custom), custom,
+                    structure(), title, layout, decor, slots, fuels, processor, progressBar, refresh);
             machines.register(blueprint);
             return blueprint;
         } catch (IllegalArgumentException e) {
@@ -177,12 +220,37 @@ public final class MachineBuilder {
         }
     }
 
-    private static ItemStack named(String name, @Nullable CustomBlock custom) {
+    private @Nullable Structure structure() {
+        if (layers.isEmpty()) {
+            return null;
+        }
+        Pattern pattern = Pattern.parse(layers, parts.keySet());
+        Map<Character, List<Structure.Part>> read = new HashMap<>();
+        parts.forEach((letter, names) -> read.put(letter, names.stream().map(this::part).toList()));
+        if (read.values().stream().anyMatch(List::isEmpty)) {
+            throw new IllegalArgumentException("structure: each letter needs at least one block");
+        }
+        return new Structure(pattern, read);
+    }
+
+    private Structure.Part part(String name) {
+        CustomBlock custom = machines.customBlock(name);
+        ItemStack item = named("structure", name, custom);
+        if (custom != null) {
+            return new Structure.Part(custom::matches, item);
+        }
+        if (!item.getType().isBlock()) {
+            throw new IllegalArgumentException("structure: '" + name + "' is not a block");
+        }
+        return new Structure.Part(block -> block.getType() == item.getType(), item);
+    }
+
+    private static ItemStack named(String where, String name, @Nullable CustomBlock custom) {
         Material material = custom == null ? Material.matchMaterial(name) : null;
         ItemStack item = custom != null ? custom.hook().item(custom.id())
                 : material != null && material.isItem() ? ItemStack.of(material) : null;
         if (item == null || item.isEmpty()) {
-            throw new IllegalArgumentException("item: '" + name + "' does not exist");
+            throw new IllegalArgumentException(where + ": '" + name + "' does not exist");
         }
         return item;
     }

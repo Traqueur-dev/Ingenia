@@ -2,11 +2,13 @@ package fr.traqueur.ingenia.internal.machine;
 
 import fr.traqueur.ingenia.api.Hook;
 import fr.traqueur.ingenia.api.Machine;
+import fr.traqueur.ingenia.api.MachineState;
 import fr.traqueur.ingenia.internal.listener.BlockListener;
 import fr.traqueur.ingenia.internal.listener.ChunkListener;
 import fr.traqueur.ingenia.internal.listener.CustomBlockListener;
 import fr.traqueur.ingenia.internal.listener.HopperListener;
 import fr.traqueur.ingenia.internal.listener.MenuListener;
+import fr.traqueur.ingenia.internal.listener.StructureListener;
 import fr.traqueur.ingenia.internal.menu.Menus;
 import fr.traqueur.ingenia.internal.nms.NmsAdapter;
 import fr.traqueur.ingenia.internal.store.ChunkStore;
@@ -55,6 +57,8 @@ public final class Machines {
     private final ChunkStore store;
     private final Scheduler scheduler;
     private final @Nullable NmsAdapter nms;   // null on a version that is not supported yet
+    private final Structures structures = new Structures(this::isAt);
+    private final Ghosts ghosts;
     private final Menus menus;
     private final HopperListener hoppers;
     private final List<Listener> listeners;
@@ -75,10 +79,11 @@ public final class Machines {
             logger.warning("Titles cannot move on Minecraft " + Bukkit.getMinecraftVersion() + ", everything else works");
         }
         this.menus = new Menus(nms, logger);
+        this.ghosts = new Ghosts(plugin);
         this.hoppers = new HopperListener(this);
         BlockListener blocks = new BlockListener(this);
         this.listeners = List.of(blocks, new CustomBlockListener(this, blocks), new ChunkListener(this, plugin), 
-                new MenuListener(), hoppers);
+                new MenuListener(), new StructureListener(structures), hoppers);
         this.listeners.forEach(listener -> Bukkit.getPluginManager().registerEvents(listener, plugin));
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         for (World world : Bukkit.getWorlds()) {
@@ -93,6 +98,7 @@ public final class Machines {
         hoppers.tick();
         scheduler.tick();
         menus.tick(scheduler.now());
+        ghosts.tick(scheduler.now());
         if (!asleep.isEmpty()) {
             reportMissingTypes();
         }
@@ -113,7 +119,7 @@ public final class Machines {
         }
         Hook hook = hooks.get(prefix);
         if (hook == null) {
-            throw new IllegalArgumentException("item: no hook is named '" + prefix + "'");
+            throw new IllegalArgumentException("no hook is named '" + prefix + "'");
         }
         return new CustomBlock(hook, name.substring(colon + 1));
     }
@@ -159,6 +165,7 @@ public final class Machines {
             store.load(chunk, block).ifPresentOrElse(data -> start(block, data), () -> logger.warning(
                     "The machine at " + block.getLocation() + " was saved by a more recent version, it is ignored"));
         }
+        structures.loaded(chunk);
     }
 
     private void start(Block block, MachineData data) {
@@ -173,7 +180,7 @@ public final class Machines {
                         + " kept, and drops when a block is placed or broken there.");
                 return;
             }
-            PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, this::completed);
+            PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, structures, this::completed);
             machine.restore(data);
             asleep.remove(block);
             placed.put(block, machine);
@@ -211,6 +218,7 @@ public final class Machines {
     private void stop(PlacedMachine machine) {
         menus.close(machine);
         scheduler.remove(machine);
+        structures.remove(machine);
         saved.remove(machine);
     }
 
@@ -254,13 +262,22 @@ public final class Machines {
     }
 
     private void create(Block block, Blueprint blueprint) {
-        PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, this::completed);
+        PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, structures, this::completed);
         placed.put(block, machine);
         save(machine);   // from now on, the chunk knows it
+        if (blueprint.structure() != null) {
+            machine.wake();   // the walls can already be there
+        }
     }
 
     public @Nullable PlacedMachine at(Block block) {
         return placed.get(block);
+    }
+
+    /** The machine of a block, or of a wall of its complete structure. */
+    public @Nullable PlacedMachine owner(Block block) {
+        PlacedMachine machine = placed.get(block);
+        return machine != null ? machine : structures.owner(block);
     }
 
     /** True for a machine, working or not. */
@@ -298,9 +315,28 @@ public final class Machines {
     }
 
     public void open(Player player, PlacedMachine machine) {
-        if (canOpen.test(player, machine)) {
-            menus.open(player, machine);
+        if (!canOpen.test(player, machine)) {
+            return;
         }
+        boolean complete = structures.check(machine);
+        if (complete != (machine.state() != MachineState.INCOMPLETE)) {
+            machine.wake();   // a change without event
+        }
+        if (complete) {
+            menus.open(player, machine);
+            return;
+        }
+        showMissing(player, machine);
+        if (!machine.contents().isEmpty()) {
+            menus.open(player, machine);   // its items are never locked
+        }
+    }
+
+    private void showMissing(Player player, PlacedMachine machine) {
+        Map<Block, ItemStack> items = new HashMap<>();
+        structures.missing(machine).forEach((block, letter) ->
+                items.put(block, machine.blueprint().structure().example(letter)));
+        ghosts.show(player, items, scheduler.now());
     }
 
     // ---- The hoppers
@@ -349,6 +385,7 @@ public final class Machines {
             store.save(block.getChunk(), block, machine.data());
         });
         placed.clear();
+        ghosts.close();
         asleep.clear();
     }
 }

@@ -32,6 +32,7 @@ public final class ChunkStore {
         PersistentDataContainer data = container.getAdapterContext().newPersistentDataContainer();
         data.set(key("format"), PersistentDataType.INTEGER, FORMAT);
         data.set(key("type"), PersistentDataType.STRING, machine.type().toString());
+        data.set(key("direction"), PersistentDataType.INTEGER, machine.direction());
         data.set(key("fuel"), PersistentDataType.INTEGER, machine.fuel());
         data.set(key("progress"), PersistentDataType.INTEGER_ARRAY,
                 machine.progress().stream().mapToInt(Integer::intValue).toArray());
@@ -77,7 +78,8 @@ public final class ChunkStore {
         for (int ticks : data.getOrDefault(key("progress"), PersistentDataType.INTEGER_ARRAY, new int[0])) {
             progress.add(ticks);
         }
-        return Optional.of(new MachineData(type, data.getOrDefault(key("fuel"), PersistentDataType.INTEGER, 0), progress,
+        return Optional.of(new MachineData(type,
+                data.getOrDefault(key("direction"), PersistentDataType.INTEGER, -1), data.getOrDefault(key("fuel"), PersistentDataType.INTEGER, 0), progress,
                 read(data, "sources"), read(data, "slots"), read(data, "pending")));
     }
 

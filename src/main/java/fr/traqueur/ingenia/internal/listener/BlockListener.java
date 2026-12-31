@@ -66,7 +66,7 @@ public final class BlockListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         Block block = event.getClickedBlock();
-        PlacedMachine machine = block == null ? null : machines.at(block);
+        PlacedMachine machine = block == null ? null : machines.owner(block);
         Player player = event.getPlayer();
         if (machine == null || event.getAction() != Action.RIGHT_CLICK_BLOCK
                 || event.useInteractedBlock() == Event.Result.DENY
@@ -138,12 +138,17 @@ public final class BlockListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onPiston(BlockPistonExtendEvent event) {
-        event.setCancelled(event.getBlocks().stream().anyMatch(machines::isAt));
+        event.setCancelled(event.getBlocks().stream().anyMatch(this::isHeld));
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPiston(BlockPistonRetractEvent event) {
-        event.setCancelled(event.getBlocks().stream().anyMatch(machines::isAt));
+        event.setCancelled(event.getBlocks().stream().anyMatch(this::isHeld));
+    }
+
+    /** A wall of a complete structure is held too. */
+    private boolean isHeld(Block block) {
+        return machines.isAt(block) || machines.owner(block) != null;
     }
 
     /** An enderman, a wither, an axe on a log... */
