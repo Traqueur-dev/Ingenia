@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 
 /** A machine in a loaded chunk. Its menu is its inventory: there is only one, shared by its viewers. */
@@ -268,7 +269,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         removed = true;
     }
 
-    boolean isRemoved() {
+    public boolean isRemoved() {
         return removed;
     }
 
@@ -287,6 +288,33 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         ItemStack rest = put(targets, item);
         wake();
         return rest;
+    }
+
+    /** One item from a hopper, to the least filled slot that takes it: the inputs share the work. */
+    public boolean insertOne(ItemStack item) {
+        for (Layout.Kind kind : List.of(Layout.Kind.FUEL, Layout.Kind.NAMED, Layout.Kind.INPUT)) {
+            int target = -1;
+            int least = item.getMaxStackSize();
+            for (int slot : blueprint.layout().positions(kind)) {
+                ItemStack present = inventory.getItem(slot);
+                int amount = present == null ? 0 : present.getAmount();
+                if (amount < least && (present == null || present.isSimilar(item)) && blueprint.accepts(slot, item)) {
+                    target = slot;
+                    least = amount;
+                }
+            }
+            if (target >= 0) {
+                inventory.setItem(target, item.asQuantity(least + 1));
+                wake();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What a hopper can take, not copies. */
+    public List<ItemStack> outputs() {
+        return outputs.stream().map(inventory::getItem).filter(Objects::nonNull).toList();
     }
 
     /** Fills the stacks already started, then the empty slots. Returns what does not fit. */

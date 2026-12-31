@@ -3,8 +3,10 @@ package fr.traqueur.ingenia.internal.machine;
 import fr.traqueur.ingenia.api.Machine;
 import fr.traqueur.ingenia.internal.listener.BlockListener;
 import fr.traqueur.ingenia.internal.listener.ChunkListener;
+import fr.traqueur.ingenia.internal.listener.HopperListener;
 import fr.traqueur.ingenia.internal.listener.MenuListener;
 import fr.traqueur.ingenia.internal.menu.Menus;
+import fr.traqueur.ingenia.internal.nms.NmsAdapter;
 import fr.traqueur.ingenia.internal.store.ChunkStore;
 import fr.traqueur.ingenia.internal.store.MachineData;
 import org.bukkit.Bukkit;
@@ -45,12 +47,15 @@ public final class Machines {
     private final Logger logger;
     private final ChunkStore store;
     private final Scheduler scheduler;
+    private final @Nullable NmsAdapter nms;   // null on a version that is not supported yet
     private final Menus menus;
+    private final HopperListener hoppers;
     private final List<Listener> listeners;
     private final BukkitTask task;
 
     private BiConsumer<Machine, List<ItemStack>> onComplete = (machine, results) -> {};
     private BiPredicate<Player, Machine> canOpen = (player, machine) -> true;
+    private boolean hoppersReported;
     private boolean closed;
 
     public Machines(Plugin plugin) {
@@ -58,8 +63,14 @@ public final class Machines {
         this.logger = plugin.getLogger();
         this.store = new ChunkStore(plugin);
         this.scheduler = new Scheduler(this::save, logger);
-        this.menus = new Menus(logger);
-        this.listeners = List.of(new BlockListener(this), new ChunkListener(this, plugin), new MenuListener());
+        this.nms = NmsAdapter.load().orElse(null);
+        if (nms == null) {
+            logger.warning("Titles cannot move on Minecraft " + Bukkit.getMinecraftVersion() + ", everything else works");
+        }
+        this.menus = new Menus(nms, logger);
+        this.hoppers = new HopperListener(this);
+        this.listeners = List.of(new BlockListener(this), new ChunkListener(this, plugin), new MenuListener(),
+                hoppers);
         this.listeners.forEach(listener -> Bukkit.getPluginManager().registerEvents(listener, plugin));
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         for (World world : Bukkit.getWorlds()) {
@@ -70,6 +81,7 @@ public final class Machines {
     }
 
     private void tick() {
+        hoppers.tick();
         scheduler.tick();
         menus.tick(scheduler.now());
         if (!asleep.isEmpty()) {
@@ -219,6 +231,26 @@ public final class Machines {
         if (canOpen.test(player, machine)) {
             menus.open(player, machine);
         }
+    }
+
+    // ---- The hoppers
+
+    /** Without their events, the hoppers would empty the menu, decoration included. */
+    public boolean acceptsHoppers(World world) {
+        if (nms == null || nms.showsHopperMoves(world)) {
+            return true;
+        }
+        if (!hoppersReported) {
+            hoppersReported = true;
+            logger.warning("Hoppers do not work with machines in " + world.getName() + ": set hopper.disable-move-event"
+                    + " to false in the configuration of Paper");
+        }
+        return false;
+    }
+
+    /** Runs a code that can fail for one machine only. */
+    public void attempt(PlacedMachine machine, Runnable action) {
+        scheduler.attempt(machine, action);
     }
 
     // ---- The host plugin

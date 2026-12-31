@@ -26,6 +26,18 @@ A machine works while its chunk is loaded, and stops with it. The time spent unl
 | The outputs are full | The results already rolled wait inside. They are never rolled again |
 | Your processor fails | This machine stops and keeps its content. One trace in the console, and another try when an item moves |
 
+## The hoppers
+
+They work with every machine, at their usual pace, minecarts included, and redstone stops them.
+
+- **In:** the fuel goes to the fuel, the item of a named slot to its slot, the rest to the inputs that accept it. The
+  inputs share: each item goes to the least filled one. An item that fits nowhere stays in the hopper, and does not block
+  the others.
+- **Out:** a hopper below takes the outputs, and only them.
+
+If `hopper.disable-move-event` is true in the configuration of Paper, the hoppers ignore the machines, with a warning.
+Droppers and comparators see an ordinary block.
+
 ## The save
 
 Each machine is in its chunk, under the name of your plugin. It is written when something changes, at most once per tick,

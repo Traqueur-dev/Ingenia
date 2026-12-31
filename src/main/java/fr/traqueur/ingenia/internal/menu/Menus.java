@@ -5,7 +5,6 @@ import fr.traqueur.ingenia.internal.machine.PlacedMachine;
 import fr.traqueur.ingenia.internal.nms.NmsAdapter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Inventory;
@@ -32,12 +31,9 @@ public final class Menus {
     private final Logger logger;
     private @Nullable NmsAdapter nms;   // null: the titles stay still
 
-    public Menus(Logger logger) {
+    public Menus(@Nullable NmsAdapter nms, Logger logger) {
         this.logger = logger;
-        this.nms = NmsAdapter.load().orElse(null);
-        if (nms == null) {
-            logger.warning("Titles cannot move on Minecraft " + Bukkit.getMinecraftVersion() + ", everything else works");
-        }
+        this.nms = nms;
     }
 
     public void open(HumanEntity player, PlacedMachine machine) {

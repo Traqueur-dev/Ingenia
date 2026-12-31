@@ -2,6 +2,7 @@ package fr.traqueur.ingenia.internal.nms;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.entity.HumanEntity;
 
 import java.util.Optional;
@@ -11,6 +12,9 @@ public interface NmsAdapter {
 
     /** Changes the title of the open menu, without closing it. */
     void updateTitle(HumanEntity viewer, Component title);
+
+    /** False when the option {@code hopper.disable-move-event} of Paper hides the moves of the hoppers from plugins. */
+    boolean showsHopperMoves(World world);
 
     /** The implementation for this server, or empty on a version that is not supported yet. */
     static Optional<NmsAdapter> load() {

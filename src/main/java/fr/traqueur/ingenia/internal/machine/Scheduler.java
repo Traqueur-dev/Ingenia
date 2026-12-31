@@ -68,7 +68,7 @@ public final class Scheduler {
     }
 
     /** A failing machine keeps its content, and only stops itself. */
-    private void attempt(PlacedMachine machine, Runnable action) {
+    void attempt(PlacedMachine machine, Runnable action) {
         try {
             action.run();
         } catch (RuntimeException | LinkageError e) {

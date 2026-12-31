@@ -90,6 +90,7 @@ This address is the mirror of Maven Central that Paper asks plugins to use.
 - **A block that is safe as a chest.** Pistons, endermen and fire cannot take it. Broken or blown up, it drops its content.
 - **A menu shared by the players**, with its rules for each click, and a title that follows the progress.
 - **Several inputs at once**, with time or fuel.
+- **Hoppers**, in both directions, without anything to write.
 - **Machines that sleep.** A work of 200 ticks costs one visit, not 200.
 - **A save in the chunk**, progress included, without any file or database.
 - **Failures that stay small.** If your code fails, one machine stops, nothing is consumed and the others go on.
@@ -99,7 +100,7 @@ This address is the mirror of Maven Central that Paper asks plugins to use.
 - [Machines](docs/machines.md): the menu, the recipes, your own processor, the fuel.
 - [Behaviour](docs/behaviour.md): what happens to the block, the save, and the limits.
 
-Next: hoppers, crank and items of other plugins (0.2), multi-blocks (0.3), machines in YAML (0.4).
+Next: crank and items of other plugins (0.2), multi-blocks (0.3), machines in YAML (0.4).
 
 ## Contributing
 
