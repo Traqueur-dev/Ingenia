@@ -1,8 +1,10 @@
 package fr.traqueur.ingenia.internal.machine;
 
+import fr.traqueur.ingenia.api.Hook;
 import fr.traqueur.ingenia.api.Machine;
 import fr.traqueur.ingenia.internal.listener.BlockListener;
 import fr.traqueur.ingenia.internal.listener.ChunkListener;
+import fr.traqueur.ingenia.internal.listener.CustomBlockListener;
 import fr.traqueur.ingenia.internal.listener.HopperListener;
 import fr.traqueur.ingenia.internal.listener.MenuListener;
 import fr.traqueur.ingenia.internal.menu.Menus;
@@ -26,7 +28,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
@@ -36,11 +40,14 @@ import java.util.logging.Logger;
 /** The machines of the loaded chunks: how they appear, are saved and disappear. */
 public final class Machines {
 
+    private final Map<String, Hook> hooks = new HashMap<>();
     private final Map<NamespacedKey, Blueprint> types = new HashMap<>();
     private final Map<Block, PlacedMachine> placed = new HashMap<>();
     /** Data without a working machine: its type is not registered, or its block was replaced. Never modified. */
     private final Map<Block, MachineData> asleep = new HashMap<>();
     private final Map<PlacedMachine, MachineData> saved = new HashMap<>();
+    /** Blocks that another plugin is placing, and the type of their item if it has one. */
+    private final Map<Block, Optional<NamespacedKey>> placing = new HashMap<>();
     private final Set<NamespacedKey> reported = new HashSet<>();
 
     private final String namespace;
@@ -69,8 +76,9 @@ public final class Machines {
         }
         this.menus = new Menus(nms, logger);
         this.hoppers = new HopperListener(this);
-        this.listeners = List.of(new BlockListener(this), new ChunkListener(this, plugin), new MenuListener(),
-                hoppers);
+        BlockListener blocks = new BlockListener(this);
+        this.listeners = List.of(blocks, new CustomBlockListener(this, blocks), new ChunkListener(this, plugin), 
+                new MenuListener(), hoppers);
         this.listeners.forEach(listener -> Bukkit.getPluginManager().registerEvents(listener, plugin));
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         for (World world : Bukkit.getWorlds()) {
@@ -81,6 +89,7 @@ public final class Machines {
     }
 
     private void tick() {
+        placeCustomBlocks();
         hoppers.tick();
         scheduler.tick();
         menus.tick(scheduler.now());
@@ -91,10 +100,34 @@ public final class Machines {
 
     // ---- The types
 
+    public void registerHook(Hook hook) {
+        hooks.put(hook.name().toLowerCase(Locale.ROOT), hook);
+    }
+
+    /** The hook of a name such as {@code nexo:centrifuge}, or null for a block of the game. */
+    public @Nullable CustomBlock customBlock(String name) {
+        int colon = name.indexOf(':');
+        String prefix = colon < 0 ? NamespacedKey.MINECRAFT : name.substring(0, colon).toLowerCase(Locale.ROOT);
+        if (prefix.equals(NamespacedKey.MINECRAFT)) {
+            return null;
+        }
+        Hook hook = hooks.get(prefix);
+        if (hook == null) {
+            throw new IllegalArgumentException("item: no hook is named '" + prefix + "'");
+        }
+        return new CustomBlock(hook, name.substring(colon + 1));
+    }
+
     public void register(Blueprint type) {
-        if (types.putIfAbsent(type.key(), type) != null) {
+        if (types.containsKey(type.key())) {
             throw new IllegalArgumentException("it is already registered");
         }
+        for (Blueprint other : types.values()) {
+            if (type.custom() != null && other.custom() != null && type.custom().isSame(other.custom())) {
+                throw new IllegalArgumentException("item: this block is already the one of " + other.key());
+            }
+        }
+        types.put(type.key(), type);
         Map.copyOf(asleep).forEach((block, data) -> {
             if (data.type().equals(type.key())) {
                 start(block, data);
@@ -113,7 +146,7 @@ public final class Machines {
     private void reportMissingTypes() {
         asleep.values().forEach(data -> {
             if (!types.containsKey(data.type()) && reported.add(data.type())) {
-                logger.warning("Machines of type " + data.type() + " are stopped: this type does not exist any more."
+                logger.warning("Machines of type " + data.type() + " are stopped: this type is not registered."
                         + " Their content is kept.");
             }
         });
@@ -134,19 +167,19 @@ public final class Machines {
         if (blueprint == null) {
             return;
         }
-        if (block.getType() != blueprint.block()) {
-            logger.warning("The block of the machine at " + block.getLocation() + " was replaced. Its content is kept,"
-                    + " and drops when a block is placed or broken there.");
-            return;
-        }
         try {
+            if (!blueprint.isOn(block)) {
+                logger.warning("The block of the machine at " + block.getLocation() + " was replaced. Its content is"
+                        + " kept, and drops when a block is placed or broken there.");
+                return;
+            }
             PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, this::completed);
             machine.restore(data);
             asleep.remove(block);
             placed.put(block, machine);
             saved.put(machine, data);
             machine.wake();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             logger.log(Level.SEVERE, "The machine at " + block.getLocation() + " cannot be read, its data is kept", e);
         }
     }
@@ -168,7 +201,7 @@ public final class Machines {
         if (!data.equals(saved.put(machine, data))) {
             store.save(machine.block().getChunk(), machine.block(), data);
         }
-        if (machine.block().getType() != machine.blueprint().block()) {   // WorldEdit, /setblock...
+        if (!machine.blueprint().isOn(machine.block())) {   // WorldEdit, /setblock...
             stop(machine);
             placed.remove(machine.block());
             start(machine.block(), data);
@@ -183,8 +216,45 @@ public final class Machines {
 
     // ---- The blocks
 
-    public void place(Block block, NamespacedKey type) {
-        PlacedMachine machine = new PlacedMachine(types.get(type), block, scheduler, this::completed);
+    /** @param type the type of the item, or null when it is an ordinary one */
+    public void place(Block block, @Nullable NamespacedKey type) {
+        Blueprint blueprint = types.get(type);
+        if (blueprint != null && blueprint.custom() == null) {
+            create(block, blueprint);
+        } else if (types.values().stream().anyMatch(known -> known.custom() != null)) {
+            placing.put(block, Optional.ofNullable(type));
+        }
+    }
+
+    /** One tick later: the other plugin can still cancel after the event. Its own item gives a machine too. */
+    private void placeCustomBlocks() {
+        Map<Block, Optional<NamespacedKey>> now = Map.copyOf(placing);
+        placing.clear();
+        now.forEach((block, item) -> {
+            if (isAt(block) || !block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)) {
+                return;
+            }
+            for (Blueprint blueprint : types.values()) {
+                if (blueprint.custom() != null && (item.isEmpty() || item.get().equals(blueprint.key()))
+                        && isOn(blueprint, block)) {
+                    create(block, blueprint);
+                    return;
+                }
+            }
+        });
+    }
+
+    private boolean isOn(Blueprint blueprint, Block block) {
+        try {
+            return blueprint.isOn(block);
+        } catch (RuntimeException | LinkageError e) {
+            logger.log(Level.SEVERE, "The hook of " + blueprint.key() + " cannot read a block", e);
+            return false;
+        }
+    }
+
+    private void create(Block block, Blueprint blueprint) {
+        PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, this::completed);
         placed.put(block, machine);
         save(machine);   // from now on, the chunk knows it
     }

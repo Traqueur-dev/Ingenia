@@ -10,6 +10,47 @@ beds, and blocks without a full support such as torches.
 
 The name given to `ingenia.machine("incubator")` is saved with the machines. Do not change it.
 
+### By its name, from your configuration
+
+`.item("lodestone")` works too, and `.item("nexo:centrifuge")` once you have registered a hook. Ingenia knows no other
+plugin: your plugin answers its questions.
+
+```java
+public final class NexoHook implements Hook {
+
+    @Override
+    public String name() {
+        return "nexo";
+    }
+
+    @Override
+    public @Nullable ItemStack item(String id) {
+        ItemBuilder builder = NexoItems.itemFromId(id);
+        return builder == null ? null : builder.build();
+    }
+
+    @Override
+    public boolean matches(String id, Block block) {
+        CustomBlockMechanic mechanic = CustomBlockRegistry.INSTANCE.getMechanic(block);
+        return mechanic != null && mechanic.getItemID().equals(id);
+    }
+
+    @Override
+    public void remove(Block block) {
+        NexoBlocks.remove(block.getLocation(), null, Drop.emptyDrop());
+    }
+}
+```
+
+```java
+ingenia.registerHook(new NexoHook());
+```
+
+- Such a plugin often loads its items after the start of the server. Register the machine when it says so, with
+  `NexoItemsLoadedEvent` here. The machines already in the worlds wait for it.
+- The own item of the plugin gives a machine too, and only one type of machine can use the same custom block.
+- Blocks only: furniture is made of entities, and is not supported.
+
 ## The menu
 
 One to six rows of nine letters:

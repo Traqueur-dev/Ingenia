@@ -60,10 +60,7 @@ public final class BlockListener implements Listener {
         if (machines.isAt(block)) {
             machines.release(block, false);   // WorldEdit had removed the block, not the content
         }
-        NamespacedKey type = machines.typeOf(event.getItemInHand());
-        if (type != null) {
-            machines.place(block, type);
-        }
+        machines.place(block, machines.typeOf(event.getItemInHand()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

@@ -1,10 +1,12 @@
 package fr.traqueur.ingenia.api;
 
 import fr.traqueur.ingenia.internal.machine.Blueprint;
+import fr.traqueur.ingenia.internal.machine.CustomBlock;
 import fr.traqueur.ingenia.internal.machine.Machines;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +25,7 @@ public final class MachineBuilder {
     private final Map<Character, Blueprint.NamedSlot> slots = new HashMap<>();
     private final Map<Material, Integer> fuels = new HashMap<>();
     private ItemStack item = ItemStack.empty();
+    private @Nullable String itemName;
     private String title = "";
     private List<String> layout = List.of();
     private List<String> progressBar = List.of();
@@ -41,6 +44,18 @@ public final class MachineBuilder {
      */
     public MachineBuilder item(ItemStack item) {
         this.item = item;
+        this.itemName = null;
+        return this;
+    }
+
+    /**
+     * Gives the block by its name: {@code lodestone}, or {@code nexo:centrifuge} with a {@link Hook}.
+     *
+     * @param name the name of the block, often from your configuration
+     * @return this builder
+     */
+    public MachineBuilder item(String name) {
+        this.itemName = name;
         return this;
     }
 
@@ -152,13 +167,24 @@ public final class MachineBuilder {
 
     private MachineType add(Processor processor) {
         try {
+            CustomBlock custom = itemName == null ? null : machines.customBlock(itemName);
             Blueprint blueprint = Blueprint.create(
-                    key, item, title, layout, decor, slots, fuels, processor, progressBar, refresh);
+                    key, itemName == null ? item : named(itemName, custom), custom, title, layout, decor, slots, fuels, processor, progressBar, refresh);
             machines.register(blueprint);
             return blueprint;
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Machine " + key + ": " + e.getMessage(), e);
         }
+    }
+
+    private static ItemStack named(String name, @Nullable CustomBlock custom) {
+        Material material = custom == null ? Material.matchMaterial(name) : null;
+        ItemStack item = custom != null ? custom.hook().item(custom.id())
+                : material != null && material.isItem() ? ItemStack.of(material) : null;
+        if (item == null || item.isEmpty()) {
+            throw new IllegalArgumentException("item: '" + name + "' does not exist");
+        }
+        return item;
     }
 
     /** A machine that knows its work. */

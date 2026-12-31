@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Machines on the blocks of other plugins, with a `Hook`, and `.item("lodestone")` by name.
 - Hoppers fill the machines and take their results.
 
 ## 0.1.0

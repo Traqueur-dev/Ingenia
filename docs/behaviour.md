@@ -9,7 +9,7 @@
 | A piston, an enderman, a wither, fire | Refused |
 | It melts, oxidizes or is stripped with an axe | Refused |
 | WorldEdit or `/setblock` replaces it | The machine stops at its next visit, at the latest when it is opened or its chunk loads. The content stays, and drops when a block is placed or broken there |
-| Its type is not registered any more | It stops, with one line in the console. The content is kept, and drops when it is broken |
+| Its type is not registered | It stops, with one line in the console. The content is kept: it starts again once the type is registered, and drops when it is broken |
 
 An action cancelled by another plugin is always respected. But a machine is not a chest for a protection plugin: a
 region can forbid chests and still allow a click on your block. Use `canOpen` to add your own rule.

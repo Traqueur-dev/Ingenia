@@ -32,6 +32,15 @@ public final class Ingenia {
     }
 
     /**
+     * Adds the blocks of another plugin, for {@link MachineBuilder#item(String)}. It replaces the hook of the same name.
+     *
+     * @param hook the hook
+     */
+    public void registerHook(Hook hook) {
+        machines.registerHook(hook);
+    }
+
+    /**
      * Starts a machine, ended by {@link MachineBuilder.Ready#register}.
      *
      * @param name its id. It is saved with the machines: do not change it

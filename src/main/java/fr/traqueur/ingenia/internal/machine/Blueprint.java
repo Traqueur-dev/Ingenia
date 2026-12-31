@@ -7,6 +7,7 @@ import fr.traqueur.ingenia.internal.menu.Placeholders;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
+import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.type.Bed;
@@ -19,17 +20,20 @@ import java.util.List;
 import java.util.Map;
 
 /** Everything the builder was given, checked once. */
-public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout layout, Map<Character, Material> decor,
+public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock custom, String title, Layout layout, Map<Character, Material> decor,
                         Map<Character, NamedSlot> slots, Map<Material, Integer> fuels, Processor processor,
                         List<String> progressBar, int refresh) implements MachineType {
 
     public record NamedSlot(String name, Material item) {}
 
-    public static Blueprint create(NamespacedKey key, ItemStack item, String title, List<String> rows,
-                                   Map<Character, Material> decor, Map<Character, NamedSlot> slots,
+    /** @param custom the block, when it is not the one of the item */
+    public static Blueprint create(NamespacedKey key, ItemStack item, @Nullable CustomBlock custom, String title,
+                                   List<String> rows, Map<Character, Material> decor, Map<Character, NamedSlot> slots,
                                    Map<Material, Integer> fuels, Processor processor, List<String> progressBar,
                                    int refresh) {
-        checkBlock(item.getType());
+        if (custom == null) {
+            checkBlock(item.getType());
+        }
         Map<Character, String> names = new HashMap<>();
         slots.forEach((letter, slot) -> names.put(letter, slot.name()));
         Layout layout = Layout.parse(rows, decor.keySet(), names);
@@ -44,7 +48,7 @@ public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout 
 
         ItemStack marked = item.asOne();
         marked.editPersistentDataContainer(data -> data.set(marker(key), PersistentDataType.STRING, key.toString()));
-        return new Blueprint(key, marked, title, layout, Map.copyOf(decor), Map.copyOf(slots), Map.copyOf(fuels),
+        return new Blueprint(key, marked, custom, title, layout, Map.copyOf(decor), Map.copyOf(slots), Map.copyOf(fuels),
                 processor, progressBar, refresh);
     }
 
@@ -90,8 +94,9 @@ public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout 
         return item.clone();
     }
 
-    public Material block() {
-        return item.getType();
+    /** Is it still the block of this machine? */
+    public boolean isOn(Block block) {
+        return custom == null ? block.getType() == item.getType() : custom.matches(block);
     }
 
     /** Can this item be put in this slot of the menu? */
