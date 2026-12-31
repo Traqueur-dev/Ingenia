@@ -24,7 +24,7 @@ A machine works while its chunk is loaded, and stops with it. The time spent unl
 |---|---|
 | The item is taken or swapped | The work is cancelled, even at the last tick |
 | The outputs are full | The results already rolled wait inside. They are never rolled again |
-| The code of a recipe fails | This machine stops and keeps its content. One trace in the console, and another try when an item moves |
+| Your processor fails | This machine stops and keeps its content. One trace in the console, and another try when an item moves |
 
 ## The save
 

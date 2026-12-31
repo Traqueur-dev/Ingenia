@@ -45,21 +45,36 @@ They show the most advanced input. A number aims at one of them: `%progress-3%`.
 .recipe(Material.EGG, 200, ItemStack.of(Material.CHICKEN_SPAWN_EGG))
 ```
 
-For your own items and your own chances, give the code instead:
+One item of the input gives the results. Call it again for another recipe.
+
+## The processor
+
+For your own items and your own chances, `.processor(...)` replaces the recipes:
 
 ```java
-.recipe(item -> isComb(item), 200, (comb, machine) -> {
-    List<ItemStack> results = new ArrayList<>(List.of(resourceOf(comb)));
-    if (random.nextDouble() < 0.25 && machine.take("bottle", 1)) {
-        results.add(ItemStack.of(Material.HONEY_BOTTLE));
+public record CombProcessor(int ticks, double honey) implements Processor {
+
+    @Override
+    public boolean accepts(ItemStack item) {
+        return isComb(item);
     }
-    return results;
-})
+
+    @Override
+    public Optional<Job> next(ItemStack comb, Machine machine) {
+        return Optional.of(new Job(1, ticks, done -> {
+            List<ItemStack> results = new ArrayList<>(List.of(resourceOf(comb)));
+            if (random.nextDouble() < honey && done.take("bottle", 1)) {
+                results.add(ItemStack.of(Material.HONEY_BOTTLE));
+            }
+            return results;
+        }));
+    }
+}
 ```
 
-- The first part says if an item can go in. It is called at each click: keep it fast.
-- The last part runs **once, at the end**. If it fails, nothing is consumed, not even the bottle.
-- One item of the input is used each time. The first recipe that accepts it is chosen.
+- `accepts` says if an item can go in. It is called at each click: keep it fast.
+- `next` gives the work of an input: the items consumed, the duration and the results. It can give nothing.
+- The code of the results runs **once, at the end**. If it fails, nothing is consumed, not even the bottle.
 
 ## The fuel
 

@@ -46,6 +46,9 @@ public final class MyPlugin extends JavaPlugin {
 }
 ```
 
+For your own items and chances, replace `.recipe(...)` with `.processor(new MyProcessor())`: see
+[Machines](docs/machines.md#the-processor).
+
 ## Installation
 
 Put the library in your jar with the [Shadow](https://gradleup.com/shadow/) plugin, always relocated: two plugins can
@@ -93,7 +96,7 @@ This address is the mirror of Maven Central that Paper asks plugins to use.
 
 ## Documentation
 
-- [Machines](docs/machines.md): the menu, the recipes, the fuel.
+- [Machines](docs/machines.md): the menu, the recipes, your own processor, the fuel.
 - [Behaviour](docs/behaviour.md): what happens to the block, the save, and the limits.
 
 Next: hoppers, crank and items of other plugins (0.2), multi-blocks (0.3), machines in YAML (0.4).

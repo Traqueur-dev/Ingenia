@@ -1,6 +1,7 @@
 package fr.traqueur.ingenia.internal.machine;
 
 import fr.traqueur.ingenia.api.MachineType;
+import fr.traqueur.ingenia.api.Processor;
 import fr.traqueur.ingenia.internal.menu.Layout;
 import fr.traqueur.ingenia.internal.menu.Placeholders;
 import org.bukkit.Material;
@@ -19,14 +20,14 @@ import java.util.Map;
 
 /** Everything the builder was given, checked once. */
 public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout layout, Map<Character, Material> decor,
-                        Map<Character, NamedSlot> slots, Map<Material, Integer> fuels, List<Recipe> recipes,
+                        Map<Character, NamedSlot> slots, Map<Material, Integer> fuels, Processor processor,
                         List<String> progressBar, int refresh) implements MachineType {
 
     public record NamedSlot(String name, Material item) {}
 
     public static Blueprint create(NamespacedKey key, ItemStack item, String title, List<String> rows,
                                    Map<Character, Material> decor, Map<Character, NamedSlot> slots,
-                                   Map<Material, Integer> fuels, List<Recipe> recipes, List<String> progressBar,
+                                   Map<Material, Integer> fuels, Processor processor, List<String> progressBar,
                                    int refresh) {
         checkBlock(item.getType());
         Map<Character, String> names = new HashMap<>();
@@ -36,8 +37,6 @@ public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout 
 
         decor.values().forEach(material -> check(material.isItem() && !material.isAir(), "decor: " + material + " is not an item"));
         check(refresh >= 1, "refresh: at least 1 tick is needed");
-        check(!recipes.isEmpty(), "recipe: at least one is needed");
-        check(recipes.stream().allMatch(recipe -> recipe.ticks() >= 1), "recipe: at least 1 tick is needed");
         check(fuels.values().stream().allMatch(ticks -> ticks >= 1), "fuel: at least 1 tick is needed");
         boolean slot = !layout.positions(Layout.Kind.FUEL).isEmpty();
         check(slot || fuels.isEmpty(), "layout: an F slot is needed for the fuel");
@@ -46,7 +45,7 @@ public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout 
         ItemStack marked = item.asOne();
         marked.editPersistentDataContainer(data -> data.set(marker(key), PersistentDataType.STRING, key.toString()));
         return new Blueprint(key, marked, title, layout, Map.copyOf(decor), Map.copyOf(slots), Map.copyOf(fuels),
-                List.copyOf(recipes), progressBar, refresh);
+                processor, progressBar, refresh);
     }
 
     private static void check(boolean valid, String problem) {
@@ -95,21 +94,11 @@ public record Blueprint(NamespacedKey key, ItemStack item, String title, Layout 
         return item.getType();
     }
 
-    /** The recipe of an item, or null when it cannot go in. */
-    public @Nullable Recipe recipe(ItemStack input) {
-        for (Recipe recipe : recipes) {
-            if (recipe.input().test(input)) {
-                return recipe;
-            }
-        }
-        return null;
-    }
-
     /** Can this item be put in this slot of the menu? */
     public boolean accepts(int position, ItemStack item) {
         Layout.Slot slot = layout.slots().get(position);
         return switch (slot.kind()) {
-            case INPUT -> recipe(item) != null;
+            case INPUT -> processor.accepts(item);
             case FUEL -> fuels.containsKey(item.getType());
             case NAMED -> slots.get(slot.letter()).item() == item.getType();
             default -> false;

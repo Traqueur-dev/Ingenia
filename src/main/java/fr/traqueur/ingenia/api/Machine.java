@@ -45,8 +45,8 @@ public interface Machine {
     @Nullable ItemStack input(int input);
 
     /**
-     * Takes items from a named slot. Only while the results of a recipe are
-     * computed: they are really taken once these results are known.
+     * Takes items from a named slot. Only inside {@link Job#results()}: they are
+     * really taken once the results are known.
      *
      * @param slot   the name given to {@link MachineBuilder#slot}
      * @param amount the number of items

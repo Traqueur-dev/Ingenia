@@ -25,7 +25,7 @@ public final class MenuListener implements Listener {
             clickOwnInventory(event, machine);
             return;
         }
-        event.setCancelled(true);   // stays so if the recipe fails
+        event.setCancelled(true);   // stays so if the processor fails
         event.setCancelled(!isAllowed(event, machine));
         machine.wake();
     }

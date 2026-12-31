@@ -1,5 +1,6 @@
 package fr.traqueur.ingenia.internal.machine;
 
+import fr.traqueur.ingenia.api.Job;
 import fr.traqueur.ingenia.api.Machine;
 import fr.traqueur.ingenia.api.MachineState;
 import fr.traqueur.ingenia.api.MachineType;
@@ -29,7 +30,7 @@ import java.util.function.BiConsumer;
 public final class PlacedMachine implements Machine, InventoryHolder {
 
     /** A work, and the item it was started for. */
-    private record Running(Recipe recipe, ItemStack input) {}
+    private record Running(Job job, ItemStack input) {}
 
     private final Blueprint blueprint;
     private final Block block;
@@ -121,20 +122,20 @@ public final class PlacedMachine implements Machine, InventoryHolder {
             fuel -= worked;   // each busy input burns its share
         }
         ItemStack item = inventory.getItem(inputs.get(input));
-        if (item == null || !item.isSimilar(current.input())) {
+        if (item == null || !item.isSimilar(current.input()) || item.getAmount() < current.job().consumed()) {
             reset(input);   // the item was taken or swapped
-        } else if ((elapsed[input] += worked) >= current.recipe().ticks()) {
-            finish(input, current);
+        } else if ((elapsed[input] += worked) >= current.job().ticks()) {
+            finish(input, current.job());
         }
     }
 
     /** All or nothing: what can fail comes before what consumes. */
-    private void finish(int input, Running current) {
+    private void finish(int input, Job job) {
         Map<String, Integer> taken = new HashMap<>();
         List<ItemStack> results;
         reserved = taken;
         try {
-            results = current.recipe().results().apply(current.input().clone(), this).stream()   // the only roll
+            results = job.results().apply(this).stream()   // the only roll
                     .filter(item -> !item.isEmpty())
                     .map(ItemStack::clone)
                     .toList();
@@ -142,7 +143,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
             reserved = null;
         }
         taken.forEach((slot, amount) -> item(slot).subtract(amount));
-        inventory.getItem(inputs.get(input)).subtract(1);
+        inventory.getItem(inputs.get(input)).subtract(job.consumed());
         reset(input);
         pending.addAll(results);
         completed.addAll(results);
@@ -152,7 +153,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     @Override
     public boolean take(String slot, int amount) {
         if (reserved == null) {
-            throw new IllegalStateException("take can only be called while the results of a recipe are computed");
+            throw new IllegalStateException("take can only be called while the results of a job are computed");
         }
         if (!positions.containsKey(slot)) {
             throw new IllegalArgumentException("no slot named '" + slot + "'");
@@ -182,10 +183,8 @@ public final class PlacedMachine implements Machine, InventoryHolder {
                 if (item == null || !item.isSimilar(sources[input])) {
                     reset(input);
                 }
-                Recipe recipe = item == null ? null : blueprint.recipe(item);
-                if (recipe != null) {
-                    sources[input] = item.asOne();
-                    running[input] = new Running(recipe, sources[input]);
+                if (item != null && blueprint.processor().accepts(item)) {
+                    start(input, item);
                 }
             }
             if (running[input] != null) {
@@ -193,6 +192,15 @@ public final class PlacedMachine implements Machine, InventoryHolder {
             }
         }
         return active;
+    }
+
+    private void start(int input, ItemStack item) {
+        blueprint.processor().next(item.clone(), this)
+                .filter(job -> job.consumed() <= item.getAmount())
+                .ifPresent(job -> {
+                    sources[input] = item.asOne();
+                    running[input] = new Running(job, sources[input]);
+                });
     }
 
     /** One unit of fuel per busy input and per tick. */
@@ -224,7 +232,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         int shortest = Integer.MAX_VALUE;
         for (int input = 0; input < running.length; input++) {
             if (running[input] != null) {
-                shortest = Math.min(shortest, running[input].recipe().ticks() - elapsed[input]);
+                shortest = Math.min(shortest, running[input].job().ticks() - elapsed[input]);
             }
         }
         return shortest;
@@ -390,7 +398,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         for (int input = 0; input < running.length; input++) {
             if (running[input] != null) {
                 progress[input] = progress(input);
-                left[input] = Math.max(0, running[input].recipe().ticks() - elapsed(input));
+                left[input] = Math.max(0, running[input].job().ticks() - elapsed(input));
             }
         }
         return new Placeholders.Values(progress, left, fuelLeft());
@@ -399,7 +407,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     @Override
     public double progress(int input) {
         Running current = running[input];
-        return current == null ? 0 : Math.min(1, (double) elapsed(input) / current.recipe().ticks());
+        return current == null ? 0 : Math.min(1, (double) elapsed(input) / current.job().ticks());
     }
 
     @Override

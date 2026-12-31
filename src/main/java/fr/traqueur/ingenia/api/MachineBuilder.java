@@ -2,17 +2,15 @@ package fr.traqueur.ingenia.api;
 
 import fr.traqueur.ingenia.internal.machine.Blueprint;
 import fr.traqueur.ingenia.internal.machine.Machines;
-import fr.traqueur.ingenia.internal.machine.Recipe;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
-import java.util.function.Predicate;
+import java.util.Optional;
 
 /** Describes a machine, from {@link Ingenia#machine} to {@link #register}. The calls work in any order. */
 public final class MachineBuilder {
@@ -22,7 +20,8 @@ public final class MachineBuilder {
     private final Map<Character, Material> decor = new HashMap<>();
     private final Map<Character, Blueprint.NamedSlot> slots = new HashMap<>();
     private final Map<Material, Integer> fuels = new HashMap<>();
-    private final List<Recipe> recipes = new ArrayList<>();
+    private final Map<Material, Job> recipes = new HashMap<>();
+    private @Nullable Processor processor;
     private ItemStack item = ItemStack.empty();
     private String title = "";
     private List<String> layout = List.of();
@@ -108,7 +107,7 @@ public final class MachineBuilder {
     }
 
     /**
-     * Turns one item into others.
+     * Turns one item into others. For your own items or chances, use {@link #processor} instead.
      *
      * @param input   the item to put in
      * @param ticks   the duration
@@ -117,21 +116,18 @@ public final class MachineBuilder {
      */
     public MachineBuilder recipe(Material input, int ticks, ItemStack... results) {
         List<ItemStack> items = List.of(results);
-        return recipe(item -> item.getType() == input, ticks, (item, machine) -> items);
+        this.recipes.put(input, new Job(1, ticks, machine -> items));
+        return this;
     }
 
     /**
-     * Turns one item into others, with your own code. The first recipe that accepts an item is used.
+     * Gives your own code, instead of {@link #recipe}.
      *
-     * @param input   says if an item can go in. Called at each click, it has to be fast
-     * @param ticks   the duration
-     * @param results gives what comes out, from the item and the machine. Called once, at the end: roll your chances here.
-     *                When it fails, nothing is consumed
+     * @param processor what goes in, and the work it gives
      * @return this builder
      */
-    public MachineBuilder recipe(Predicate<ItemStack> input, int ticks,
-                                 BiFunction<ItemStack, Machine, List<ItemStack>> results) {
-        this.recipes.add(new Recipe(input, ticks, results));
+    public MachineBuilder processor(Processor processor) {
+        this.processor = processor;
         return this;
     }
 
@@ -165,11 +161,28 @@ public final class MachineBuilder {
      */
     public MachineType register() {
         try {
-            Blueprint blueprint = Blueprint.create(key, item, title, layout, decor, slots, fuels, recipes, progressBar, refresh);
+            if (recipes.isEmpty() == (processor == null)) {
+                throw new IllegalArgumentException("either recipes or a processor are needed");
+            }
+            Blueprint blueprint = Blueprint.create(key, item, title, layout, decor, slots, fuels,
+                    processor == null ? new Recipes(Map.copyOf(recipes)) : processor, progressBar, refresh);
             machines.register(blueprint);
             return blueprint;
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Machine " + key + ": " + e.getMessage(), e);
+        }
+    }
+
+    private record Recipes(Map<Material, Job> jobs) implements Processor {
+
+        @Override
+        public boolean accepts(ItemStack item) {
+            return jobs.containsKey(item.getType());
+        }
+
+        @Override
+        public Optional<Job> next(ItemStack input, Machine machine) {
+            return Optional.ofNullable(jobs.get(input.getType()));
         }
     }
 }

@@ -10,6 +10,6 @@ public enum MachineState {
     NO_FUEL,
     /** The results do not fit in the outputs, they wait inside the machine. */
     FULL,
-    /** The code of a recipe failed. The machine keeps its content and tries again when an item moves. */
+    /** The {@link Processor} failed. The machine keeps its content and tries again when an item moves. */
     ERROR
 }
