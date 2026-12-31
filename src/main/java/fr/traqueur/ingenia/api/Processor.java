@@ -28,6 +28,7 @@ public interface Processor {
 
     /**
      * An input is free: what is there to do? Called again after a restart, with the same item, and when an item moves.
+     * A machine without input is asked too, with an empty item: its work consumes 0.
      *
      * @param input   a copy of the item in the input
      * @param machine the machine

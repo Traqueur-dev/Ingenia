@@ -39,9 +39,16 @@ class LayoutTest {
         refused("1 to 6 rows");
         refused("row 2 has 8 slots instead of 9", "#I#A#OO##", "########");
         refused("nothing is given for the letter 'Z'", "#I#A#OOZ#");
-        refused("at least one I and one O", "#I#######");
+        refused("at least one O", "#I#######");
         refused("only one 'fuel' slot", "#I#A#OOFF");
         refused("only one 'bottle' slot", "#I#A#OOBB");
+    }
+
+    @Test
+    void aMachineWithoutInputHasOneWork() {
+        assertEquals(1, parse("OOOOOOOOO").works());
+        assertEquals(1, parse("#I#A#OO##").works());
+        assertEquals(2, parse("#I#A#OO#I").works());
     }
 
     @Test

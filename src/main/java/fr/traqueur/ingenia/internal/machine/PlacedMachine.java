@@ -74,9 +74,10 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         this.onComplete = onComplete;
         this.inputs = blueprint.layout().positions(Layout.Kind.INPUT);
         this.outputs = blueprint.layout().positions(Layout.Kind.OUTPUT);
-        this.running = new Running[inputs.size()];
-        this.sources = new ItemStack[inputs.size()];
-        this.elapsed = new int[inputs.size()];
+        int works = blueprint.layout().works();
+        this.running = new Running[works];
+        this.sources = new ItemStack[works];
+        this.elapsed = new int[works];
 
         List<Layout.Slot> slots = blueprint.layout().slots();
         String title = Placeholders.fill(blueprint.title(), blueprint.progressBar(), values());
@@ -149,7 +150,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         if (!blueprint.fuels().isEmpty()) {
             fuel -= worked;   // each busy input burns its share
         }
-        ItemStack item = inventory.getItem(inputs.get(input));
+        ItemStack item = inputItem(input);
         if (changed || item == null || !item.isSimilar(current.input()) || item.getAmount() < current.job().consumed()) {
             reset(input);   // the item was taken or swapped
         } else if ((elapsed[input] += worked) >= current.job().ticks()) {
@@ -171,7 +172,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
             reserved = null;
         }
         taken.forEach((slot, amount) -> present(slot).subtract(amount));
-        inventory.getItem(inputs.get(input)).subtract(job.consumed());
+        inputItem(input).subtract(job.consumed());
         reset(input);
         pending.addAll(results);
         completed.addAll(results);
@@ -216,13 +217,13 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     private int startJobs() {
         int active = 0;
         for (int input = 0; input < running.length; input++) {
-            ItemStack item = inventory.getItem(inputs.get(input));
+            ItemStack item = inputItem(input);
             if (running[input] == null) {
                 // After a restart, the progress is only worth for the item it comes from
                 if (item == null || !item.isSimilar(sources[input])) {
                     reset(input);
                 }
-                if (item != null && blueprint.processor().accepts(item)) {
+                if (item != null && (inputs.isEmpty() || blueprint.processor().accepts(item))) {
                     start(input, item);
                 }
             }
@@ -355,6 +356,21 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         return outputs.stream().map(inventory::getItem).filter(Objects::nonNull).toList();
     }
 
+    @Override
+    public ItemStack takeOutput(int amount) {
+        if (amount < 1) {
+            throw new IllegalArgumentException("amount must be at least 1");
+        }
+        if (removed || outputs().isEmpty()) {
+            return ItemStack.empty();   // removed: its items are already saved or dropped
+        }
+        ItemStack output = outputs().getFirst();
+        ItemStack taken = output.asQuantity(Math.min(amount, output.getAmount()));
+        output.subtract(taken.getAmount());
+        wake();
+        return taken;
+    }
+
     /** Fills the stacks already started, then the empty slots. Returns what does not fit. */
     private ItemStack put(List<Integer> slots, ItemStack item) {
         ItemStack rest = item.clone();
@@ -388,6 +404,11 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         return contents;
     }
 
+    /** Without input, the only work always has the same empty item. */
+    private @Nullable ItemStack inputItem(int input) {
+        return inputs.isEmpty() ? ItemStack.empty() : inventory.getItem(inputs.get(input));
+    }
+
     private Map<String, ItemStack> items() {
         Map<String, ItemStack> items = new HashMap<>();
         positions.forEach((name, slot) -> {
@@ -407,7 +428,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
         List<Integer> progress = new ArrayList<>();
         for (int input = 0; input < sources.length; input++) {
             progress.add(elapsed(input));
-            if (sources[input] != null) {
+            if (sources[input] != null && !sources[input].isEmpty()) {
                 started.put("input." + input, sources[input]);
             }
         }
@@ -429,6 +450,10 @@ public final class PlacedMachine implements Machine, InventoryHolder {
                 sourceCache.put("input." + input, sources[input], stored);
                 elapsed[input] = data.progress().get(input);
             }
+        }
+        if (inputs.isEmpty() && !data.progress().isEmpty()) {
+            sources[0] = ItemStack.empty();   // never written
+            elapsed[0] = data.progress().getFirst();
         }
         data.slots().forEach((name, stored) -> {
             ItemStack item = stored.read();
@@ -480,8 +505,8 @@ public final class PlacedMachine implements Machine, InventoryHolder {
 
     @Override
     public @Nullable ItemStack input(int input) {
-        ItemStack item = inventory.getItem(inputs.get(input));
-        return item == null ? null : item.clone();
+        ItemStack item = inputItem(input);
+        return item == null || item.isEmpty() ? null : item.clone();
     }
 
     int direction() {

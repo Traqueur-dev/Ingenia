@@ -229,6 +229,10 @@ public final class MachineBuilder {
                 throw new IllegalArgumentException("slot: '" + slot.name() + "' needs an item, or a processor");
             });
         }
+        if ((processor instanceof RecipeProcessor || processor instanceof MachineReader.RecipeProcessor)
+                && layout.stream().noneMatch(row -> row.contains("I"))) {
+            throw new IllegalArgumentException("layout: the recipes need at least one I");
+        }
         CustomBlock custom = null;
         if (itemName != null) {
             item = named("item", itemName);

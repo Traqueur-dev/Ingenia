@@ -57,8 +57,8 @@ public record Layout(List<Slot> slots) {
                 });
             }
         }
-        if (!counts.containsKey("input") || !counts.containsKey("output")) {
-            throw new IllegalArgumentException("layout: at least one I and one O are needed");
+        if (!counts.containsKey("output")) {
+            throw new IllegalArgumentException("layout: at least one O is needed");
         }
         return new Layout(List.copyOf(slots));
     }
@@ -75,6 +75,11 @@ public record Layout(List<Slot> slots) {
             throw new IllegalArgumentException("layout: there can be only one '" + name + "' slot");
         }
         return new Slot(kind, name, letter);
+    }
+
+    /** One per input. A machine without input has one too. */
+    public int works() {
+        return Math.max(1, positions(Kind.INPUT).size());
     }
 
     /** The position of each slot of a kind, from left to right and from top to bottom. */

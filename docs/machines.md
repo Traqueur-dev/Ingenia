@@ -88,8 +88,8 @@ One to six rows of nine letters:
 
 | Letter | Slot |
 |---|---|
-| `I` | An input. Each one works on its own |
-| `O` | An output. Players can only take from it |
+| `I` | An input. Each one works on its own. Needed by the recipes, not by [your processor](#a-machine-without-input) |
+| `O` | An output, at least one. Players can only take from it |
 | `F` | The fuel, once, with `.fuel(...)` |
 | `A` | The progress: an arrow with a durability bar |
 | space | Nothing |
@@ -180,6 +180,26 @@ public Optional<Job> next(ItemStack egg, Machine machine) {
 ```
 
 When this item is put, taken or swapped, the works start again. Changing its amount does not.
+
+### A machine without input
+
+With no `I` in the layout, `next` gets an empty item and the work consumes 0. Here a machine empties the one below it,
+one item per second:
+
+```java
+@Override
+public Optional<Job> next(ItemStack nothing, Machine machine) {
+    return Optional.of(new Job(0, 20, done -> {
+        Machine below = ingenia.at(done.location().getBlock().getRelative(BlockFace.DOWN));
+        return below == null ? List.of() : List.of(below.takeOutput(1));
+    }));
+}
+```
+
+- Give a job even when there is nothing to do yet: without one, the machine sleeps until a player clicks in its menu.
+- `ingenia.at(block)` gives a loaded machine, or null. Ask again each time rather than keep it.
+- `takeOutput(amount)` takes from one output, like a hopper, and is never undone. Call it last: if your code fails after
+  it, these items are lost.
 
 ## The fuel
 
