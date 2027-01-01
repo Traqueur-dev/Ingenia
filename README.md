@@ -10,8 +10,6 @@
 You say what goes in and what comes out. Ingenia takes care of the block, the menu, the time and the save. It is a
 library inside your plugin, not a plugin to install.
 
-> The 0.1 is not on Maven Central yet, and its API can still change before the 1.0.
-
 ## Example
 
 An egg gives a chicken spawn egg in ten seconds, with coal:
