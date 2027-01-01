@@ -105,11 +105,12 @@ final class MachineReader {
         for (String letter : parts.names()) {
             blocks.put(parts.letter(letter), parts.texts(letter));
         }
+        boolean effect = structure.bool("effect").orElse(true);
         structure.end();
-        if (layers.isEmpty() && !blocks.isEmpty()) {
+        if (layers.isEmpty() && !structure.names().isEmpty()) {
             throw structure.wrong("layers", "is missing");
         }
-        builder.structure(layers, blocks);
+        builder.structure(layers, blocks, effect);
     }
 
     private void menu(Fields menu, MachineBuilder builder) {

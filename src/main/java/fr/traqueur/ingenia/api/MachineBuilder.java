@@ -35,8 +35,7 @@ public final class MachineBuilder {
     private @Nullable String itemName;
     private Consumer<ItemStack> itemChange = item -> {};
     private String title = "";
-    private final List<List<String>> layers = new ArrayList<>();
-    private final Map<Character, List<String>> parts = new HashMap<>();
+    private Drawing drawing = new Drawing();
     private List<String> layout = List.of();
     private List<String> progressBar = List.of();
     private List<String> arrowItems = List.of();
@@ -85,16 +84,17 @@ public final class MachineBuilder {
      * @return this builder
      */
     public MachineBuilder structure(Function<StructureBuilder, StructureBuilder.Complete> drawing) {
-        this.layers.clear();
-        this.parts.clear();
-        drawing.apply(new Drawing(layers, parts));
+        this.drawing = new Drawing();
+        drawing.apply(this.drawing);
         return this;
     }
 
     /** The same from a file, where anything can be missing. */
-    MachineBuilder structure(List<List<String>> layers, Map<Character, List<String>> parts) {
-        this.layers.addAll(layers);
-        this.parts.putAll(parts);
+    MachineBuilder structure(List<List<String>> layers, Map<Character, List<String>> parts, boolean effect) {
+        this.drawing = new Drawing();
+        this.drawing.layers.addAll(layers);
+        this.drawing.parts.putAll(parts);
+        this.drawing.effect = effect;
         return this;
     }
 
@@ -294,16 +294,16 @@ public final class MachineBuilder {
     }
 
     private @Nullable Structure structure() {
-        if (layers.isEmpty()) {
+        if (drawing.layers.isEmpty()) {
             return null;
         }
-        Pattern pattern = Pattern.parse(layers, parts.keySet());
+        Pattern pattern = Pattern.parse(drawing.layers, drawing.parts.keySet());
         Map<Character, List<Structure.Part>> read = new HashMap<>();
-        parts.forEach((letter, names) -> read.put(letter, names.stream().map(this::part).toList()));
+        drawing.parts.forEach((letter, names) -> read.put(letter, names.stream().map(this::part).toList()));
         if (read.values().stream().anyMatch(List::isEmpty)) {
             throw new IllegalArgumentException("structure: each letter needs at least one block");
         }
-        return new Structure(pattern, read);
+        return new Structure(pattern, read, drawing.effect);
     }
 
     private Structure.Part part(String name) {
@@ -326,8 +326,11 @@ public final class MachineBuilder {
         }
     }
 
-    private record Drawing(List<List<String>> layers, Map<Character, List<String>> parts)
-            implements StructureBuilder.Layers, StructureBuilder.Complete {
+    private static final class Drawing implements StructureBuilder.Layers, StructureBuilder.Complete {
+
+        private final List<List<String>> layers = new ArrayList<>();
+        private final Map<Character, List<String>> parts = new HashMap<>();
+        private boolean effect = true;
 
         @Override
         public StructureBuilder.Layers layer(String... rows) {
@@ -345,6 +348,12 @@ public final class MachineBuilder {
             List<String> blocks = new ArrayList<>(List.of(block));
             blocks.addAll(List.of(others));
             parts.put(letter, blocks);
+            return this;
+        }
+
+        @Override
+        public StructureBuilder.Complete effect(boolean shown) {
+            this.effect = shown;
             return this;
         }
 

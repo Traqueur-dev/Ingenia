@@ -60,6 +60,7 @@ public final class PlacedMachine implements Machine, InventoryHolder {
     private @Nullable Map<String, Integer> reserved;   // only while the results are computed
     private boolean failed;
     private boolean removed;
+    private boolean built;   // a block has changed here since the last look at the structure
 
     private final SlotCache slotCache = new SlotCache();
     private final SlotCache sourceCache = new SlotCache();
@@ -105,7 +106,9 @@ public final class PlacedMachine implements Machine, InventoryHolder {
             advance(input, worked, changed);
         }
         chosen = chosen();
-        if (!structures.check(this)) {
+        boolean wasBuilt = built;
+        built = false;
+        if (!structures.check(this, wasBuilt)) {
             return sleep(MachineState.INCOMPLETE);   // the progress stays
         }
         if (!storePending()) {
@@ -519,6 +522,12 @@ public final class PlacedMachine implements Machine, InventoryHolder {
 
     public void wake() {
         scheduler.wake(this);
+    }
+
+    /** It is placed, or a block has changed around it: not a start, a chunk that loads or a file read again. */
+    void wakeBuilt() {
+        built = true;
+        wake();
     }
 
     @Override

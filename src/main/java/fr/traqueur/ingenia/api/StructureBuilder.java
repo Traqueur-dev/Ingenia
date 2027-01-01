@@ -42,5 +42,14 @@ public interface StructureBuilder {
     }
 
     /** At least one letter is given: this can be used. */
-    interface Complete extends Parts {}
+    interface Complete extends Parts {
+
+        /**
+         * Shows the outline of the structure with particles and a sound when a player completes it, true by default.
+         *
+         * @param shown false for nothing
+         * @return this step
+         */
+        Complete effect(boolean shown);
+    }
 }
