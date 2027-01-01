@@ -7,6 +7,8 @@
 
 **Custom machines for Paper plugins: any block, a menu, fuel, progress and storage.**
 
+https://github.com/user-attachments/assets/ba2aace0-c92c-4bc2-9629-4c36587c3d18
+
 You say what goes in and what comes out. Ingenia takes care of the block, the menu, the time and the save. It is a
 library inside your plugin, not a plugin to install.
 
@@ -54,7 +56,7 @@ then use two versions.
 
 ```kotlin
 dependencies {
-    implementation("dev.traqueur.ingenia:core:1.0.0")
+    implementation("dev.traqueur.ingenia:core:1.1.0")
 }
 
 tasks.shadowJar {
@@ -75,7 +77,7 @@ public final class MyLoader implements PluginLoader {
         MavenLibraryResolver libraries = new MavenLibraryResolver();
         libraries.addRepository(new RemoteRepository.Builder(
                 "central", "default", "https://maven-central.storage-download.googleapis.com/maven2").build());
-        libraries.addDependency(new Dependency(new DefaultArtifact("dev.traqueur.ingenia:core:1.0.0"), null));
+        libraries.addDependency(new Dependency(new DefaultArtifact("dev.traqueur.ingenia:core:1.1.0"), null));
         classpath.addLibrary(libraries);
     }
 }
