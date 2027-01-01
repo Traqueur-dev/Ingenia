@@ -7,12 +7,10 @@
 
 **Custom machines for Paper plugins: any block, a menu, fuel, progress and storage.**
 
+https://github.com/user-attachments/assets/ba2aace0-c92c-4bc2-9629-4c36587c3d18
+
 You say what goes in and what comes out. Ingenia takes care of the block, the menu, the time and the save. It is a
 library inside your plugin, not a plugin to install.
-
-[![A 25-second demo: an egg becomes a chicken spawn egg in ten lines of Java, then the elite centrifuge of MoreBees is built and spins six honeycombs at once](docs/media/ingenia.jpg)](https://github.com/Traqueur-dev/Ingenia/raw/main/docs/media/ingenia.mp4)
-
-[Watch the 25-second demo](https://github.com/Traqueur-dev/Ingenia/raw/main/docs/media/ingenia.mp4)
 
 ## Example
 
