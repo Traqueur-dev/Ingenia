@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - Machines in YAML files, with `createLoader()` and `registerProcessor(...)`.
 - Machines of several blocks, with `.structure(...)`.
