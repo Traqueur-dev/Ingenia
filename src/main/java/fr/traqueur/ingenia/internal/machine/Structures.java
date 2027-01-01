@@ -49,8 +49,12 @@ public final class Structures {
         return x * x + y * y + z * z;
     }
 
-    /** Looks at the world again. True when the machine can work. */
-    boolean check(PlacedMachine machine) {
+    /**
+     * Looks at the world again. True when the machine can work.
+     *
+     * @param built true when a block has changed here, or when a player asks: if it is now complete, it is shown
+     */
+    boolean check(PlacedMachine machine, boolean built) {
         Structure structure = machine.blueprint().structure();
         if (structure == null) {
             return true;
@@ -68,7 +72,11 @@ public final class Structures {
             }
             incomplete.remove(machine);
         }
+        boolean completed = machine.direction() == NONE && direction != NONE;
         machine.setDirection(direction);
+        if (completed && built) {
+            structure.celebrate(machine.block(), direction);
+        }
         return direction != NONE;
     }
 
@@ -130,14 +138,14 @@ public final class Structures {
 
     /** A block has changed: its machine looks again at the next tick, and so do those that wait for a block near it. */
     public void changed(Block block) {
-        owners.getOrDefault(block, List.of()).forEach(PlacedMachine::wake);
+        owners.getOrDefault(block, List.of()).forEach(PlacedMachine::wakeBuilt);
         for (PlacedMachine machine : List.copyOf(incomplete)) {
             int radius = machine.blueprint().structure().pattern().radius();
             Block from = machine.block();
             if (from.getWorld().equals(block.getWorld()) && Math.abs(from.getX() - block.getX()) <= radius
                     && Math.abs(from.getY() - block.getY()) <= radius
                     && Math.abs(from.getZ() - block.getZ()) <= radius) {
-                machine.wake();
+                machine.wakeBuilt();
             }
         }
     }

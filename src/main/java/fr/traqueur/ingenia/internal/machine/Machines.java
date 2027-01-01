@@ -311,7 +311,7 @@ public final class Machines {
         PlacedMachine machine = new PlacedMachine(blueprint, block, scheduler, structures, this::completed);
         placed.put(block, machine);
         save(machine);   // from now on, the chunk knows it
-        machine.wake();   // its walls can already be there, and it can work without input
+        machine.wakeBuilt();   // its walls can already be there, and it can work without input
     }
 
     public @Nullable PlacedMachine at(Block block) {
@@ -362,7 +362,7 @@ public final class Machines {
         if (!canOpen.test(player, machine)) {
             return;
         }
-        boolean complete = structures.check(machine);
+        boolean complete = structures.check(machine, true);
         if (complete != (machine.state() != MachineState.INCOMPLETE)) {
             machine.wake();   // a change without event
         }
