@@ -84,6 +84,43 @@ ingenia.machine("centrifuge")
   `effect: false` in a file, turns them off.
 - Once it is complete, every wall opens the menu and accepts hoppers. Two machines side by side can share a wall.
 
+### One model for the whole structure
+
+With a resource pack, a complete structure can look like one big machine, with textures that go from one block to the
+next:
+
+```yaml
+structure:
+  model: "example:press"                          # up to 3 blocks on each side
+  # or
+  model: { name: "example:tower", scale: 2 }      # larger: drawn at half its size
+```
+
+or `.model("example:press")` and `.model("example:tower", 2)` after the parts.
+
+The model is shown over the blocks while the structure is complete, and disappears as soon as it is not. The blocks stay
+behind it: they are broken, clicked and saved as before, whatever plugin they come from.
+
+To draw it:
+
+| | |
+|---|---|
+| File | An [item model](https://minecraft.wiki/w/Items_model_definition): `example:tower` is `assets/example/items/tower.json` |
+| Size | 16 units are one block of the structure, divided by `scale`. The game refuses what goes out of -16 to 32, so 3 blocks. With a `scale` of 2, a block is 8 units and there is room for 6 |
+| Origin | The center of the whole structure is the center of the model: 8, 8, 8 |
+| Front | The north of the model is the front, the last row of the layers. It turns with the structure |
+| The machine | It is covered too: draw it on the model |
+
+A structure of 3 x 3 blocks and 4 high with a `scale` of 2 goes from `[-4, -8, -4]` to `[20, 24, 20]`.
+`test-plugin/pack` is this example, ready to copy.
+
+- Draw the exact size: Ingenia makes it a little larger, so that the blocks do not show through.
+- The size is the one of all the letters of the layers, holes included. A model with holes shows the blocks behind.
+- The whole model has the light of one block: the free one in front of the machine, or else above or beside it.
+- The cracks of a block being mined are hidden behind the model.
+- Where two structures share a wall, their models are in the same place and flicker.
+- A player without the resource pack sees the cube of a missing model: only use it with a required pack.
+
 ## The menu
 
 One to six rows of nine letters:

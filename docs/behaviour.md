@@ -17,6 +17,7 @@
 |---|---|
 | The last block is placed, the machine itself included | The edges of the structure and a sound show that it is complete. Not at a start, when a chunk loads or when the files are read again |
 | A wall is broken, blown up, burnt, taken by an enderman | The machine pauses with its content and its progress, and goes on once it is built again |
+| Its [model](machines.md#one-model-for-the-whole-structure) | Never saved: it is removed with the structure, the machine, the chunk or the plugin, and nothing stays after a crash. If a command removes it, it comes back at the next visit or click |
 | A piston | Refused while the structure is complete |
 | WorldEdit or `/setblock` replaces a wall | Seen at the next click, or in 5 seconds if the machine works. When this click finds it complete, it is shown too |
 | The chunk of a wall is not loaded | The wall is trusted: nobody can have changed it |

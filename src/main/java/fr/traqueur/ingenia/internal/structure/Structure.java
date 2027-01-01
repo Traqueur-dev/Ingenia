@@ -8,6 +8,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -17,8 +18,10 @@ import java.util.function.Predicate;
  * The blocks that a machine needs around it.
  *
  * @param effect shows that it has just been completed
+ * @param cover  the model shown over it while it is complete, or null
  */
-public record Structure(Pattern pattern, Map<Character, List<Part>> parts, boolean effect) {
+public record Structure(Pattern pattern, Map<Character, List<Part>> parts, boolean effect,
+                        @Nullable Cover cover) {
 
     private static final int PARTICLES = 200;
     private static final int RANGE = 32;

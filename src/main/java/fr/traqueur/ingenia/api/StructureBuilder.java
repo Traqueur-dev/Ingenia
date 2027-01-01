@@ -51,5 +51,25 @@ public interface StructureBuilder {
          * @return this step
          */
         Complete effect(boolean shown);
+
+        /**
+         * Shows one model over the whole structure while it is complete. The blocks stay behind it.
+         *
+         * @param model an item model of your resource pack, such as {@code example:centrifuge}. Its north is the front
+         * @return this step
+         */
+        default Complete model(String model) {
+            return model(model, 1);
+        }
+
+        /**
+         * Shows one model over the whole structure while it is complete, drawn smaller than the structure.
+         *
+         * @param model an item model of your resource pack, such as {@code example:centrifuge}. Its north is the front
+         * @param scale how much larger it is shown: 2 for a model drawn at half its size, when it has more than three
+         *              blocks on a side
+         * @return this step
+         */
+        Complete model(String model, double scale);
     }
 }

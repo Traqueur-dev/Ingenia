@@ -1,9 +1,11 @@
 package fr.traqueur.ingenia.internal.machine;
 
+import fr.traqueur.ingenia.internal.structure.Cover;
 import fr.traqueur.ingenia.internal.structure.Pos;
 import fr.traqueur.ingenia.internal.structure.Structure;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -22,8 +24,12 @@ public final class Structures {
     /** Not complete yet, or no longer. */
     public static final int NONE = -1;
 
+    /** The entity of a cover, and the block that gives its light. */
+    private record Shown(Block light, Entity entity) {}
+
     private final Map<Block, List<PlacedMachine>> owners = new HashMap<>();
     private final Map<PlacedMachine, Set<Block>> walls = new HashMap<>();
+    private final Map<PlacedMachine, Shown> covers = new HashMap<>();
     private final Set<PlacedMachine> incomplete = new HashSet<>();
     private final Predicate<Block> isController;
 
@@ -71,6 +77,7 @@ public final class Structures {
                 blocks.forEach(block -> owners.computeIfAbsent(block, wall -> new ArrayList<>()).add(machine));
             }
             incomplete.remove(machine);
+            cover(machine, structure, direction);
         }
         boolean completed = machine.direction() == NONE && direction != NONE;
         machine.setDirection(direction);
@@ -78,6 +85,27 @@ public final class Structures {
             structure.celebrate(machine.block(), direction);
         }
         return direction != NONE;
+    }
+
+    /** Shows the model of the structure, again if something has removed it or put a block on its light. */
+    private void cover(PlacedMachine machine, Structure structure, int direction) {
+        Cover cover = structure.cover();
+        if (cover == null) {
+            return;
+        }
+        Block light = cover.light(machine.block(), structure.pattern(), direction);
+        Shown shown = covers.get(machine);
+        if (shown == null || !shown.entity().isValid() || !shown.light().equals(light)) {
+            uncover(machine);
+            covers.put(machine, new Shown(light, cover.show(machine.block(), structure.pattern(), direction, light)));
+        }
+    }
+
+    private void uncover(PlacedMachine machine) {
+        Shown shown = covers.remove(machine);
+        if (shown != null) {
+            shown.entity().remove();
+        }
     }
 
     private int find(PlacedMachine machine, Structure structure) {
@@ -139,6 +167,11 @@ public final class Structures {
     /** A block has changed: its machine looks again at the next tick, and so do those that wait for a block near it. */
     public void changed(Block block) {
         owners.getOrDefault(block, List.of()).forEach(PlacedMachine::wakeBuilt);
+        covers.forEach((machine, shown) -> {
+            if (shown.light().equals(block)) {
+                machine.wake();
+            }
+        });
         for (PlacedMachine machine : List.copyOf(incomplete)) {
             int radius = machine.blueprint().structure().pattern().radius();
             Block from = machine.block();
@@ -169,6 +202,7 @@ public final class Structures {
     }
 
     private void free(PlacedMachine machine) {
+        uncover(machine);
         for (Block wall : walls.getOrDefault(machine, Set.of())) {
             owners.computeIfPresent(wall, (block, machines) -> {
                 machines.remove(machine);

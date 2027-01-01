@@ -4,6 +4,8 @@
 
 - A structure shows that it is complete: particles along its edges and a sound, when its last block is placed. Turn it
   off with `effect: false` in the files or `.effect(false)`.
+- A complete structure can look like a single block: one model of your resource pack covers it, with `model` in the files or
+  `.model(...)`.
 
 ## 1.1.0
 
