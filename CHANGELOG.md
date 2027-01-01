@@ -9,6 +9,7 @@
 - Hoppers fill the machines and take their results.
 - A work can leave its input in the machine, with `new Job(0, ...)` or `amount: 0`.
 - A machine can have no input. `Ingenia.at(block)` and `Machine.takeOutput(amount)` let it empty other machines.
+- Fixed: a click on a machine made of a Nexo block opened it and also placed the Nexo block in hand.
 
 ## 0.1.0
 

@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * The machines on the block of another plugin. Such a plugin removes its block, drops its own item and refuses the clicks
- * at the priority HIGHEST: everything is done just before, and it finds nothing left to do.
+ * at the priority HIGH or HIGHEST: everything is done just before, and it finds nothing left to do.
  */
 public final class CustomBlockListener implements Listener {
 
@@ -30,7 +30,8 @@ public final class CustomBlockListener implements Listener {
         this.blocks = blocks;
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    /** Nexo places its own block in hand at the priority HIGH: once the click is cancelled, it does not. */
+    @EventHandler(priority = EventPriority.NORMAL)
     public void onInteract(PlayerInteractEvent event) {
         PlacedMachine machine = event.getClickedBlock() == null ? null : machines.owner(event.getClickedBlock());
         if (machine != null && (machine.blueprint().custom() != null || machine.blueprint().structure() != null)) {
