@@ -56,7 +56,7 @@ then use two versions.
 
 ```kotlin
 dependencies {
-    implementation("dev.traqueur.ingenia:core:1.1.0")
+    implementation("dev.traqueur.ingenia:core:1.2.0")
 }
 
 tasks.shadowJar {
@@ -77,7 +77,7 @@ public final class MyLoader implements PluginLoader {
         MavenLibraryResolver libraries = new MavenLibraryResolver();
         libraries.addRepository(new RemoteRepository.Builder(
                 "central", "default", "https://maven-central.storage-download.googleapis.com/maven2").build());
-        libraries.addDependency(new Dependency(new DefaultArtifact("dev.traqueur.ingenia:core:1.1.0"), null));
+        libraries.addDependency(new Dependency(new DefaultArtifact("dev.traqueur.ingenia:core:1.2.0"), null));
         classpath.addLibrary(libraries);
     }
 }
