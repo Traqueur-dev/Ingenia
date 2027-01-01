@@ -3,6 +3,7 @@ package fr.traqueur.ingenia.api;
 import fr.traqueur.ingenia.internal.machine.Blueprint;
 import fr.traqueur.ingenia.internal.machine.CustomBlock;
 import fr.traqueur.ingenia.internal.machine.Machines;
+import fr.traqueur.ingenia.internal.menu.Arrow;
 import fr.traqueur.ingenia.internal.structure.Pattern;
 import fr.traqueur.ingenia.internal.structure.Structure;
 import org.bukkit.Material;
@@ -38,6 +39,9 @@ public final class MachineBuilder {
     private final Map<Character, List<String>> parts = new HashMap<>();
     private List<String> layout = List.of();
     private List<String> progressBar = List.of();
+    private List<String> arrowItems = List.of();
+    private List<String> arrowModels = List.of();
+    private @Nullable Integer arrowModelData;
     private int refresh = 4;
 
     MachineBuilder(Machines machines, NamespacedKey key) {
@@ -181,6 +185,39 @@ public final class MachineBuilder {
     }
 
     /**
+     * Gives the items of the {@code A} slot, instead of an arrow with a durability bar.
+     *
+     * @param items from empty to full, or a single one: {@code arrow}, or {@code nexo:arrow_1} with a {@link Hook}
+     * @return this builder
+     */
+    public MachineBuilder arrow(String... items) {
+        this.arrowItems = List.of(items);
+        return this;
+    }
+
+    /**
+     * Gives the item models of the {@code A} slot, which replace its durability bar.
+     *
+     * @param models from empty to full, or a single one that follows {@link #arrowModelData}
+     * @return this builder
+     */
+    public MachineBuilder arrowModel(String... models) {
+        this.arrowModels = List.of(models);
+        return this;
+    }
+
+    /**
+     * Writes the progress in the custom model data of the {@code A} slot, which replaces its durability bar.
+     *
+     * @param start the value at 0 %, which grows by 1 for each percent: 1000 goes from 1000 to 1100
+     * @return this builder
+     */
+    public MachineBuilder arrowModelData(int start) {
+        this.arrowModelData = start;
+        return this;
+    }
+
+    /**
      * Changes the ticks between two updates of the progress, 4 by default.
      *
      * @param ticks at least 1
@@ -240,7 +277,20 @@ public final class MachineBuilder {
             custom = machines.customBlock(itemName);
         }
         return Blueprint.create(key, item, custom, structure(), title, layout, decor, slots, fuels, processor,
-                progressBar, refresh);
+                progressBar, arrow(), refresh);
+    }
+
+    private Arrow arrow() {
+        List<ItemStack> items = arrowItems.stream().map(name -> named("arrow", name)).toList();
+        return new Arrow(items, arrowModels.stream().map(MachineBuilder::model).toList(), arrowModelData);
+    }
+
+    private static NamespacedKey model(String name) {
+        NamespacedKey model = NamespacedKey.fromString(name);
+        if (model == null) {
+            throw new IllegalArgumentException("arrow: '" + name + "' is not the name of a model");
+        }
+        return model;
     }
 
     private @Nullable Structure structure() {

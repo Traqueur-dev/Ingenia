@@ -91,7 +91,7 @@ One to six rows of nine letters:
 | `I` | An input. Each one works on its own. Needed by the recipes, not by [your processor](#a-machine-without-input) |
 | `O` | An output, at least one. Players can only take from it |
 | `F` | The fuel, once, with `.fuel(...)` |
-| `A` | The progress: an arrow with a durability bar |
+| `A` | The progress: an arrow with a durability bar, or [your own](#the-arrow) |
 | space | Nothing |
 
 Any other letter is a decoration, `.decor('#', Material.GRAY_STAINED_GLASS_PANE)`, or a named slot for one item,
@@ -111,6 +111,29 @@ It is written in [MiniMessage](https://docs.papermc.io/adventure/minimessage/), 
 
 They show the most advanced input. A number aims at one of them: `%progress-3%`. The title is updated every 4 ticks, or
 `.refresh(ticks)`, and only when its text changes. Without placeholder, it never moves.
+
+### The arrow
+
+With a resource pack, the item of the `A` slot can change with the progress. It then has no durability bar.
+
+```yaml
+menu:
+  arrow:
+    model: "example:progress_arrow"
+    custom-model-data: 0
+```
+
+| Field | Code | Value |
+|---|---|---|
+| `item` | `.arrow(...)` | The item, `arrow` by default. `nexo:arrow` works with a [hook](#by-its-name-from-your-configuration) |
+| `model` | `.arrowModel(...)` | Its item model |
+| `custom-model-data` | `.arrowModelData(...)` | Its custom model data at 0 %. It grows by 1 for each percent: `1000` goes from `1000` to `1100` |
+
+`item` and `model` can also be a list, from empty to full: `model: ["example:arrow_0", "example:arrow_1"]`.
+
+The example above needs a single file, `assets/example/items/progress_arrow.json`, with a `range_dispatch` on
+`custom_model_data`. For a pack that changes the models of a vanilla item, leave `model` out and only use
+`custom-model-data`.
 
 ## The recipes
 

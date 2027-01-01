@@ -129,6 +129,11 @@ final class MachineReader {
             slot.end();
         }
         builder.progressBar(menu.texts("progress-bar").toArray(String[]::new));
+        Fields arrow = menu.part("arrow");
+        builder.arrow(arrow.texts("item").toArray(String[]::new));
+        builder.arrowModel(arrow.texts("model").toArray(String[]::new));
+        arrow.integer("custom-model-data").ifPresent(builder::arrowModelData);
+        arrow.end();
         menu.integer("refresh").ifPresent(builder::refresh);
         menu.end();
     }

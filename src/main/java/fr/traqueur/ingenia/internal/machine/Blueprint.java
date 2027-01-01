@@ -2,6 +2,7 @@ package fr.traqueur.ingenia.internal.machine;
 
 import fr.traqueur.ingenia.api.MachineType;
 import fr.traqueur.ingenia.api.Processor;
+import fr.traqueur.ingenia.internal.menu.Arrow;
 import fr.traqueur.ingenia.internal.menu.Layout;
 import fr.traqueur.ingenia.internal.menu.Placeholders;
 import fr.traqueur.ingenia.internal.structure.Structure;
@@ -24,7 +25,7 @@ import java.util.Map;
 public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock custom,
                         @Nullable Structure structure, String title, Layout layout, Map<Character, Material> decor,
                         Map<Character, NamedSlot> slots, Map<Material, Integer> fuels, Processor processor,
-                        List<String> progressBar, int refresh) implements MachineType {
+                        List<String> progressBar, Arrow arrow, int refresh) implements MachineType {
 
     /** Without an item, the processor chooses what goes in. */
     public record NamedSlot(String name, @Nullable Material item) {}
@@ -36,7 +37,7 @@ public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock
     public static Blueprint create(NamespacedKey key, ItemStack item, @Nullable CustomBlock custom,
                                    @Nullable Structure structure, String title, List<String> rows, Map<Character, Material> decor, Map<Character, NamedSlot> slots,
                                    Map<Material, Integer> fuels, Processor processor, List<String> progressBar,
-                                   int refresh) {
+                                   Arrow arrow, int refresh) {
         if (custom == null) {
             checkBlock(item.getType());
         }
@@ -46,6 +47,7 @@ public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock
         Placeholders.check(title, layout.works(), progressBar);
 
         decor.values().forEach(material -> check(material.isItem() && !material.isAir(), "decor: " + material + " is not an item"));
+        check(arrow.items().stream().noneMatch(ItemStack::isEmpty), "arrow: air cannot be shown");
         check(refresh >= 1, "refresh: at least 1 tick is needed");
         check(fuels.values().stream().allMatch(ticks -> ticks >= 1), "fuel: at least 1 tick is needed");
         boolean slot = !layout.positions(Layout.Kind.FUEL).isEmpty();
@@ -55,7 +57,7 @@ public record Blueprint(NamespacedKey key, ItemStack item, @Nullable CustomBlock
         ItemStack marked = item.asOne();
         marked.editPersistentDataContainer(data -> data.set(marker(key), PersistentDataType.STRING, key.toString()));
         return new Blueprint(key, marked, custom, structure, title, layout, Map.copyOf(decor), Map.copyOf(slots), Map.copyOf(fuels),
-                processor, progressBar, refresh);
+                processor, progressBar, arrow, refresh);
     }
 
     private static void check(boolean valid, String problem) {
