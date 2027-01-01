@@ -35,6 +35,7 @@ class FieldsTest {
     @Test
     void aWrongValueGivesItsPath() {
         refused("menu.refresh: must be a whole number, not 'fast'", () -> read("menu: { refresh: fast }").part("menu").integer("refresh"));
+        refused("structure.effect: must be true or false, not 'no'", () -> read("structure: { effect: 'no' }").part("structure").bool("effect"));
         refused("menu.title: must be a text", () -> read("menu: { title: [a] }").part("menu").text("title"));
         refused("menu: must have fields under it", () -> read("menu: a").part("menu"));
         refused("item: is missing", () -> read("a: b").needed("item"));

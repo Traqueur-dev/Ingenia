@@ -15,9 +15,10 @@
 
 | What happens | Result |
 |---|---|
+| The last block is placed, the machine itself included | The edges of the structure and a sound show that it is complete. Not at a start, when a chunk loads or when the files are read again |
 | A wall is broken, blown up, burnt, taken by an enderman | The machine pauses with its content and its progress, and goes on once it is built again |
 | A piston | Refused while the structure is complete |
-| WorldEdit or `/setblock` replaces a wall | Seen at the next click, or in 5 seconds if the machine works |
+| WorldEdit or `/setblock` replaces a wall | Seen at the next click, or in 5 seconds if the machine works. When this click finds it complete, it is shown too |
 | The chunk of a wall is not loaded | The wall is trusted: nobody can have changed it |
 | Two machines share a wall | Both work, and both pause when it is broken. A click or a hopper on it reaches the nearest machine, always the same one when they are as near |
 

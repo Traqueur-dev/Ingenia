@@ -49,6 +49,17 @@ public record Pattern(List<Map<Pos, Character>> directions, int radius) {
         return of(blocks);
     }
 
+    /** The box around the controller and its blocks. */
+    public Box box(int direction) {
+        Pos min = new Pos(0, 0, 0);
+        Pos max = min;
+        for (Pos pos : directions.get(direction).keySet()) {
+            min = new Pos(Math.min(min.x(), pos.x()), Math.min(min.y(), pos.y()), Math.min(min.z(), pos.z()));
+            max = new Pos(Math.max(max.x(), pos.x()), Math.max(max.y(), pos.y()), Math.max(max.z(), pos.z()));
+        }
+        return new Box(min, max);
+    }
+
     private static Pattern of(Map<Pos, Character> blocks) {
         int radius = blocks.keySet().stream().mapToInt(Pos::distance).max().orElse(0);
         if (radius > MAX_RADIUS) {

@@ -72,6 +72,15 @@ public final class Fields {
         });
     }
 
+    public Optional<Boolean> bool(String field) {
+        return value(field).map(value -> {
+            if (value instanceof Boolean answer) {
+                return answer;
+            }
+            throw wrong(field, "must be true or false, not '" + value + "'");
+        });
+    }
+
     public Optional<Double> decimal(String field) {
         return value(field).map(value -> {
             if (value instanceof Number number) {

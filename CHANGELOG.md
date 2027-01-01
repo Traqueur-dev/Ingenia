@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- A structure shows that it is complete: particles along its edges and a sound, when its last block is placed. Turn it
+  off with `effect: false` in the files or `.effect(false)`.
+
 ## 1.1.0
 
 - The progress arrow can have its own item, item model or custom model data, with `arrow` in the files or `.arrow(...)`,

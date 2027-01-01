@@ -80,6 +80,8 @@ ingenia.machine("centrifuge")
 - The layers come first, then at least one part: anything else does not compile.
 - Until it is complete, the machine does not work. A click on it shows the missing blocks for five seconds, to this player
   only.
+- When its last block is placed, particles draw its edges and a sound is played. `.effect(false)` after the parts, or
+  `effect: false` in a file, turns them off.
 - Once it is complete, every wall opens the menu and accepts hoppers. Two machines side by side can share a wall.
 
 ## The menu
