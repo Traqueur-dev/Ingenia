@@ -4,6 +4,7 @@ import fr.traqueur.ingenia.internal.machine.Blueprint;
 import fr.traqueur.ingenia.internal.machine.CustomBlock;
 import fr.traqueur.ingenia.internal.machine.Machines;
 import fr.traqueur.ingenia.internal.menu.Arrow;
+import fr.traqueur.ingenia.internal.structure.Cover;
 import fr.traqueur.ingenia.internal.structure.Pattern;
 import fr.traqueur.ingenia.internal.structure.Structure;
 import org.bukkit.Material;
@@ -90,11 +91,14 @@ public final class MachineBuilder {
     }
 
     /** The same from a file, where anything can be missing. */
-    MachineBuilder structure(List<List<String>> layers, Map<Character, List<String>> parts, boolean effect) {
+    MachineBuilder structure(List<List<String>> layers, Map<Character, List<String>> parts, boolean effect,
+                             @Nullable String model, double modelScale) {
         this.drawing = new Drawing();
         this.drawing.layers.addAll(layers);
         this.drawing.parts.putAll(parts);
         this.drawing.effect = effect;
+        this.drawing.model = model;
+        this.drawing.modelScale = modelScale;
         return this;
     }
 
@@ -282,13 +286,13 @@ public final class MachineBuilder {
 
     private Arrow arrow() {
         List<ItemStack> items = arrowItems.stream().map(name -> named("arrow", name)).toList();
-        return new Arrow(items, arrowModels.stream().map(MachineBuilder::model).toList(), arrowModelData);
+        return new Arrow(items, arrowModels.stream().map(name -> model("arrow", name)).toList(), arrowModelData);
     }
 
-    private static NamespacedKey model(String name) {
+    private static NamespacedKey model(String field, String name) {
         NamespacedKey model = NamespacedKey.fromString(name);
         if (model == null) {
-            throw new IllegalArgumentException("arrow: '" + name + "' is not the name of a model");
+            throw new IllegalArgumentException(field + ": '" + name + "' is not the name of a model");
         }
         return model;
     }
@@ -303,7 +307,8 @@ public final class MachineBuilder {
         if (read.values().stream().anyMatch(List::isEmpty)) {
             throw new IllegalArgumentException("structure: each letter needs at least one block");
         }
-        return new Structure(pattern, read, drawing.effect);
+        Cover cover = drawing.model == null ? null : new Cover(model("structure", drawing.model), drawing.modelScale);
+        return new Structure(pattern, read, drawing.effect, cover);
     }
 
     private Structure.Part part(String name) {
@@ -331,6 +336,8 @@ public final class MachineBuilder {
         private final List<List<String>> layers = new ArrayList<>();
         private final Map<Character, List<String>> parts = new HashMap<>();
         private boolean effect = true;
+        private @Nullable String model;
+        private double modelScale;
 
         @Override
         public StructureBuilder.Layers layer(String... rows) {
@@ -354,6 +361,13 @@ public final class MachineBuilder {
         @Override
         public StructureBuilder.Complete effect(boolean shown) {
             this.effect = shown;
+            return this;
+        }
+
+        @Override
+        public StructureBuilder.Complete model(String model, double scale) {
+            this.model = model;
+            this.modelScale = scale;
             return this;
         }
 

@@ -11,6 +11,16 @@ public record Box(Pos min, Pos max) {
     private static final double GAP = 0.1;   // a particle inside a block cannot be seen
     private static final double STEP = 0.25;
 
+    /** In blocks. */
+    Vector size() {
+        return new Vector(max.x() - min.x() + 1, max.y() - min.y() + 1, max.z() - min.z() + 1);
+    }
+
+    /** From the corner of the controller, like the coordinates of a block. */
+    Vector center() {
+        return size().multiply(0.5).add(new Vector(min.x(), min.y(), min.z()));
+    }
+
     /**
      * Points along the twelve edges, just outside the blocks: each side shows four of them.
      *

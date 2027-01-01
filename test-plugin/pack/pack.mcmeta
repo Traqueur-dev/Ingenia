@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "description": "The model of the tower of the test plugin",
+    "pack_format": 46,
+    "supported_formats": [46, 999],
+    "min_format": 46,
+    "max_format": 999
+  }
+}

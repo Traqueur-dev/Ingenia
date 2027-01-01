@@ -84,7 +84,7 @@ options: { ticks: 25 }             # given to your code
 | Field | Value |
 |---|---|
 | `item` | A block, or `block`, `name` and `lore` in MiniMessage. Required |
-| `structure` | `layers`, `parts` and `effect`, for a machine of [several blocks](machines.md#a-machine-of-several-blocks) |
+| `structure` | `layers`, `parts`, `effect` and [`model`](machines.md#one-model-for-the-whole-structure), for a machine of [several blocks](machines.md#a-machine-of-several-blocks) |
 | `menu` | `layout` is required. Also `title`, `decor`, `slots`, `progress-bar`, [`arrow`](machines.md#the-arrow) and `refresh`, as in [the menu](machines.md#the-menu) |
 | `fuel` | The ticks of each fuel. Without it, the machine works on its own |
 | `recipes` | `input`, `ticks` and `results`. An amount for the input, an amount and a `chance` from 0 to 1 for a result |

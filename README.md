@@ -91,7 +91,7 @@ This address is the mirror of Maven Central that Paper asks plugins to use.
 - **A menu shared by the players**, with its rules for each click, and a title that follows the progress.
 - **Several inputs at once**, with time or fuel.
 - **Several blocks** if you want: a structure around the machine, with the missing blocks shown to the player, and its edges
-  once it is complete.
+  once it is complete. One model of your resource pack can cover it.
 - **Machines in YAML** as well as in Java, read again without a restart.
 - **Any block**, even the one of Nexo, Oraxen or ItemsAdder, with a small [hook](docs/machines.md#the-block) of yours.
 - **Hoppers**, in both directions, without anything to write.

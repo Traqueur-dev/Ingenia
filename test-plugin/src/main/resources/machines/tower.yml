@@ -1,0 +1,23 @@
+# Once it is complete, one model covers it: put the folder test-plugin/pack in your resource packs to see it
+item:
+  block: chiseled_stone_bricks
+  name: "<gold>Tower"
+
+structure:
+  layers:                          # from bottom to top, the last row is the front
+    - ["CCC", "CCC", "CCC"]
+    - ["CCC", "C C", "C@C"]
+    - ["CCC", "C C", "CCC"]
+    - ["CCC", "CCC", "CCC"]
+  parts:
+    C: [iron_block, gold_block]
+  model: { name: "ingeniatest:tower", scale: 2 }   # four blocks high: drawn at half its size
+
+menu:
+  title: "<gold>Tower</gold> %progress% %"
+  layout:
+    - "####I#A#O"
+  decor: { "#": gray_stained_glass_pane }
+
+recipes:
+  - { input: sugar_cane, ticks: 100, results: paper }
