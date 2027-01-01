@@ -106,11 +106,22 @@ final class MachineReader {
             blocks.put(parts.letter(letter), parts.texts(letter));
         }
         boolean effect = structure.bool("effect").orElse(true);
+        Object model = structure.value("model").orElse(null);
+        String modelName = null;
+        double modelScale = 1;
+        if (model != null && Fields.isPart(model)) {
+            Fields part = structure.part("model", model);
+            modelName = part.needed("name");
+            modelScale = part.decimal("scale").orElse(1.0);
+            part.end();
+        } else if (model != null) {
+            modelName = structure.needed("model");
+        }
         structure.end();
         if (layers.isEmpty() && !structure.names().isEmpty()) {
             throw structure.wrong("layers", "is missing");
         }
-        builder.structure(layers, blocks, effect);
+        builder.structure(layers, blocks, effect, modelName, modelScale);
     }
 
     private void menu(Fields menu, MachineBuilder builder) {
