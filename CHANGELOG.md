@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- The progress arrow can have its own item, item model or custom model data, with `arrow` in the files or `.arrow(...)`,
+  `.arrowModel(...)` and `.arrowModelData(...)`.
+
 ## 1.0.0
 
 - Machines in YAML files, with `createLoader()` and `registerProcessor(...)`.

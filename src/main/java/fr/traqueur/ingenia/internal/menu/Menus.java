@@ -5,11 +5,9 @@ import fr.traqueur.ingenia.internal.machine.PlacedMachine;
 import fr.traqueur.ingenia.internal.nms.NmsAdapter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.bukkit.Material;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -66,7 +64,7 @@ public final class Menus {
         int percent = (int) (values.progress()[values.furthest()] * 100);
         if (percent != view.percent) {
             view.percent = percent;
-            ItemStack arrow = arrow(percent);
+            ItemStack arrow = blueprint.arrow().at(percent);
             blueprint.layout().positions(Layout.Kind.ARROW).forEach(slot -> inventory.setItem(slot, arrow));
         }
         if (Placeholders.areIn(blueprint.title())) {
@@ -90,21 +88,5 @@ public final class Menus {
             nms = null;
             logger.log(Level.WARNING, "Titles cannot move on this version of the server, everything else works", e);
         }
-    }
-
-    /** The durability bar of the arrow shows the progress, without any resource pack. */
-    private ItemStack arrow(int percent) {
-        ItemStack arrow = ItemStack.of(Material.ARROW);
-        arrow.editMeta(Damageable.class, meta -> {
-            if (percent == 0) {
-                meta.setHideTooltip(true);
-                return;
-            }
-            meta.itemName(Component.text(percent + " %"));
-            meta.setMaxStackSize(1);
-            meta.setMaxDamage(101);
-            meta.setDamage(101 - percent);
-        });
-        return arrow;
     }
 }
