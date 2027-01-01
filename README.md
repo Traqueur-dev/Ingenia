@@ -10,6 +10,10 @@
 You say what goes in and what comes out. Ingenia takes care of the block, the menu, the time and the save. It is a
 library inside your plugin, not a plugin to install.
 
+[![A 25-second demo: an egg becomes a chicken spawn egg in ten lines of Java, then the elite centrifuge of MoreBees is built and spins six honeycombs at once](docs/media/ingenia.jpg)](https://github.com/Traqueur-dev/Ingenia/raw/main/docs/media/ingenia.mp4)
+
+[Watch the 25-second demo](https://github.com/Traqueur-dev/Ingenia/raw/main/docs/media/ingenia.mp4)
+
 ## Example
 
 An egg gives a chicken spawn egg in ten seconds, with coal:
@@ -54,7 +58,7 @@ then use two versions.
 
 ```kotlin
 dependencies {
-    implementation("dev.traqueur.ingenia:core:1.0.0")
+    implementation("dev.traqueur.ingenia:core:1.1.0")
 }
 
 tasks.shadowJar {
@@ -75,7 +79,7 @@ public final class MyLoader implements PluginLoader {
         MavenLibraryResolver libraries = new MavenLibraryResolver();
         libraries.addRepository(new RemoteRepository.Builder(
                 "central", "default", "https://maven-central.storage-download.googleapis.com/maven2").build());
-        libraries.addDependency(new Dependency(new DefaultArtifact("dev.traqueur.ingenia:core:1.0.0"), null));
+        libraries.addDependency(new Dependency(new DefaultArtifact("dev.traqueur.ingenia:core:1.1.0"), null));
         classpath.addLibrary(libraries);
     }
 }
